@@ -4,7 +4,7 @@ The Expo application implements the student screens S01–S06 and shared screens
 
 ## Structure
 
-Routes live in [`mobile/src/app/(app)/(student)`](<../../../mobile/src/app/(app)/(student)/>). Screen code is grouped by use case under [`features/student`](../../../mobile/src/features/student): `overview`, `calendar`, `tutors`, `lessons`, `lesson`, `payments`, `materials`, `notifications`, `profile`, and `workspace`. Each feature owns its components, API functions and any required models, following the tutor workspace structure.
+Routes live in [`mobile/src/app/(app)/(student)`](<../../../src/app/(app)/(student)/>). Screen code is grouped by use case under [`features/student`](../../../src/features/student): `overview`, `calendar`, `tutors`, `lessons`, `lesson`, `payments`, `materials`, `notifications`, `profile`, and `workspace`. Each feature owns its components, API functions and any required models, following the tutor workspace structure.
 
 The student layout wraps its routes in `StudentWorkspace`. The authenticated app layout protects the entire student route group. Shared session handling and `ApiClient` supply authentication and refresh behavior. Common controls, profile/password forms, query/mutation hooks, material operations, file saving, and the agreement lesson picker are reused. Screens contain no demo data.
 
@@ -48,9 +48,9 @@ The UI does not label charges as overdue because the read contract contains no d
 
 ## Verification
 
-- [`StudentWorkspaceTests`](../../../TutoringManagementSystem/Tutoring.IntegrationTests/Features/Students/StudentWorkspace/StudentWorkspaceTests.cs): student ownership, missing/foreign resources, role/authentication checks, rates, topics, cancellation reasons, empty lists, actual paid/unpaid charges and agreement isolation.
-- [`student-api.test.ts`](../../../mobile/tests/features/student/student-api.test.ts): student calendar boundaries, overview aggregation, separate currencies, notification filtering, request errors and file constraints.
-- [`student-flows.test.tsx`](../../../mobile/tests/features/student/student-flows.test.tsx): cancellation confirmation and errors, agreement switching, and query retry behavior.
+- [`StudentWorkspaceTests`](https://github.com/JStec0312/Tutoring-CRM-System/blob/dev/TutoringManagementSystem/Tutoring.IntegrationTests/Features/Students/StudentWorkspace/StudentWorkspaceTests.cs): student ownership, missing/foreign resources, role/authentication checks, rates, topics, cancellation reasons, empty lists, actual paid/unpaid charges and agreement isolation.
+- [`student-api.test.ts`](../../../tests/features/student/student-api.test.ts): student calendar boundaries, overview aggregation, separate currencies, notification filtering, request errors and file constraints.
+- [`student-flows.test.tsx`](../../../tests/features/student/student-flows.test.tsx): cancellation confirmation and errors, agreement switching, and query retry behavior.
 
 Browser verification uses controlled API responses separately from backend integration tests; it does not establish a live browser-to-development-database session. Native Android/iOS execution is not covered by the web checks.
 

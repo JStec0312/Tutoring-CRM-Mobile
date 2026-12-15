@@ -46,6 +46,6 @@ Unauthenticated or invalid JWT subjects return 401; a workspace without the corr
 
 ## Verification
 
-- [GetMyLessonsTests](../../../TutoringManagementSystem/Tutoring.IntegrationTests/Features/Lessons/GetMyLessons/GetMyLessonsTests.cs) covers bounded/stable pages, clamping, empty results, role checks, foreign data, filters, validation, topics, actual charges and rejection of student payment mutation.
-- [lesson-list.test.tsx](../../../mobile/tests/features/lessons/lesson-list.test.tsx) covers URL paging/filter changes, student read-only payments, tutor payment payload/reload/error behavior, and lesson-scoped material visibility.
+- [GetMyLessonsTests](https://github.com/JStec0312/Tutoring-CRM-System/blob/dev/TutoringManagementSystem/Tutoring.IntegrationTests/Features/Lessons/GetMyLessons/GetMyLessonsTests.cs) covers bounded/stable pages, clamping, empty results, role checks, foreign data, filters, validation, topics, actual charges and rejection of student payment mutation.
+- [lesson-list.test.tsx](../../../tests/features/lessons/lesson-list.test.tsx) covers URL paging/filter changes, student read-only payments, tutor payment payload/reload/error behavior, and lesson-scoped material visibility.
 - Chrome checks use controlled API responses to verify both roles, page/filter transitions, retry after an API error, upload/attachment returns, legacy redirects and narrow-screen layout. These checks are separate from SQL Server integration tests and do not establish a live development-database session. Native Android/iOS execution is not covered by the web checks.

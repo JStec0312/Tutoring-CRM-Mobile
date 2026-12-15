@@ -25,14 +25,14 @@ Switching Video / Whiteboard / Materials preserves the mounted call on both plat
 
 [PlantUML source](diagrams/video-call-architecture.puml).
 
-- [Web layout](../../../mobile/src/app/(app)/_layout.web.tsx): mounts the provider above tutor/student navigation.
-- [Web provider](../../../mobile/src/shared/video-call/providers/video-call-provider.web.tsx): owns Room, active lesson, connection lifecycle, and persistent audio.
-- [Web join component](../../../mobile/src/shared/video-call/components/lesson-video-call.web.tsx): fetches credentials and calls the provider.
-- [Web room view](../../../mobile/src/shared/video-call/components/video-call-room.web.tsx): displays tracks and controls without creating another Room or audio renderer.
-- [Native provider](../../../mobile/src/shared/video-call/providers/video-call-provider.native.tsx): owns the Room, audio lifecycle, connection errors, and active lesson.
-- [Native join component](../../../mobile/src/shared/video-call/components/lesson-video-call.tsx): requests credentials and calls that provider.
-- [Native room view](../../../mobile/src/shared/video-call/components/video-call-room.native.tsx): renders tracks and permission-aware controls using the provider's RoomContext.
-- [Native call bar](../../../mobile/src/shared/video-call/components/active-call-bar.native.tsx): stays below navigation and provides role-specific return, leave, and error messages.
+- [Web layout](../../../src/app/(app)/_layout.web.tsx): mounts the provider above tutor/student navigation.
+- [Web provider](../../../src/shared/video-call/providers/video-call-provider.web.tsx): owns Room, active lesson, connection lifecycle, and persistent audio.
+- [Web join component](../../../src/shared/video-call/components/lesson-video-call.web.tsx): fetches credentials and calls the provider.
+- [Web room view](../../../src/shared/video-call/components/video-call-room.web.tsx): displays tracks and controls without creating another Room or audio renderer.
+- [Native provider](../../../src/shared/video-call/providers/video-call-provider.native.tsx): owns the Room, audio lifecycle, connection errors, and active lesson.
+- [Native join component](../../../src/shared/video-call/components/lesson-video-call.tsx): requests credentials and calls that provider.
+- [Native room view](../../../src/shared/video-call/components/video-call-room.native.tsx): renders tracks and permission-aware controls using the provider's RoomContext.
+- [Native call bar](../../../src/shared/video-call/components/active-call-bar.native.tsx): stays below navigation and provides role-specific return, leave, and error messages.
 
 Platform-specific .web.tsx files keep browser dependencies out of the native implementation.
 
@@ -51,7 +51,7 @@ Platform-specific .web.tsx files keep browser dependencies out of the native imp
 
 The CRM API signs tokens; conversation media flows through LiveKit rather than the CRM API. The API secret stays on the backend. The provider has no token-expiry timer that ends the call.
 
-Unknown/inaccessible lessons return 404, unavailable statuses return 409, and authentication/role failures return 401/403. Presence checks count only the assigned counterpart's ACTIVE identity; missing rooms mean nobody is waiting, while service failure returns 503. See [US-056](../../technical_docs/backend_docs/user_stories/us_056/README.md) for backend details. Its older web microphone-start description predates this implementation; both devices now start off.
+Unknown/inaccessible lessons return 404, unavailable statuses return 409, and authentication/role failures return 401/403. Presence checks count only the assigned counterpart's ACTIVE identity; missing rooms mean nobody is waiting, while service failure returns 503. See [US-056](https://github.com/JStec0312/Tutoring-CRM-System/blob/dev/docs/technical_docs/backend_docs/user_stories/us_056/README.md) for backend details. Its older web microphone-start description predates this implementation; both devices now start off.
 
 ## Why hiding the web app preserves the call
 
@@ -96,14 +96,14 @@ Leave or logout clears and disconnects the session and stops audio. During conne
 
 ## Known gaps
 
-- **End lesson does not currently terminate an existing provider-owned call on either platform.** The [tutor action](../../../mobile/src/features/tutor/live-lesson/components/active-lesson-room.tsx) updates CRM status without calling leaveCall; the [backend handler](../../../TutoringManagementSystem/Tutoring.Api/Features/Tutors/SetLessonStatus/SetLessonStatusHandler.cs) does not remove LiveKit participants. New joins are rejected after completion, but removing the lesson view does not remove either platform's provider.
+- **End lesson does not currently terminate an existing provider-owned call on either platform.** The [tutor action](../../../src/features/tutor/live-lesson/components/active-lesson-room.tsx) updates CRM status without calling leaveCall; the [backend handler](https://github.com/JStec0312/Tutoring-CRM-System/blob/dev/TutoringManagementSystem/Tutoring.Api/Features/Tutors/SetLessonStatus/SetLessonStatusHandler.cs) does not remove LiveKit participants. New joins are rejected after completion, but removing the lesson view does not remove either platform's provider.
 - Web still has no global return/leave toolbar. Native now provides one.
 - PiP, guaranteed native background calling, and native screen sharing remain unimplemented.
 - Actual media continuity, device routing, and background behavior still require browser/device verification.
 
 ## Verification
 
-[Provider tests](../../../mobile/tests/shared/video-call/video-call-provider.web.test.tsx) cover persistence across view replacement, visibility events, leave/unmount, delayed and duplicate joins, cancellation, retry, and fatal disconnection. [Presence tests](../../../mobile/tests/shared/video-call/call-presence.test.tsx) cover the pre-call flow; [native view tests](../../../mobile/tests/shared/video-call/video-call-room.native.test.tsx) cover device permissions. [Native provider tests](../../../mobile/tests/shared/video-call/video-call-provider.native.test.tsx) cover navigation persistence, global controls, audio ordering, logout, cancellation, duplicate joins, and failures.
+[Provider tests](../../../tests/shared/video-call/video-call-provider.web.test.tsx) cover persistence across view replacement, visibility events, leave/unmount, delayed and duplicate joins, cancellation, retry, and fatal disconnection. [Presence tests](../../../tests/shared/video-call/call-presence.test.tsx) cover the pre-call flow; [native view tests](../../../tests/shared/video-call/video-call-room.native.test.tsx) cover device permissions. [Native provider tests](../../../tests/shared/video-call/video-call-provider.native.test.tsx) cover navigation persistence, global controls, audio ordering, logout, cancellation, duplicate joins, and failures.
 
 Current verification passed TypeScript, Android/web JavaScript exports, and focused lint of the changed call files. The full frontend suite passed 197 of 199 tests, including all 12 native provider/bar regressions; the two failures concern unchanged portal-role mapping tests. Full lint still has three unrelated student-calendar memoization errors. Mocked SDK tests verify session ownership and cleanup, not real device media or OS background execution; no physical-device or native binary build verification was performed.
 

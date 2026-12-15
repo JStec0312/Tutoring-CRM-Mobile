@@ -72,3 +72,5 @@ npx expo start --web
 ```
 
 The Vitest suite covers platform-specific session API requests, native response validation, stale responses, concurrent `401` recovery, cancellation and sign-in/sign-out across simulated tabs. See the [target mobile architecture](../architecture/README.md) for the broader design.
+
+See [Google session exchange](google-session-exchange.md) for client token handling, UI and tests.

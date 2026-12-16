@@ -12,8 +12,7 @@ export type LessonListItem = {
   status: string;
   cancellationReason: string | null;
   studentDisplayName: string;
-  tutorFirstName: string | null;
-  tutorLastName: string | null;
+  tutorUserName: string;
   charges: LessonChargeSummary[];
 };
 export type LessonPage = { items: LessonListItem[]; page: number; pageSize: number; totalCount: number };

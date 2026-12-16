@@ -32,7 +32,7 @@ import { paymentLabel } from '@/shared/lessons/components/lesson-list';
 const scheduled: LessonListItem = {
   lessonId: 'scheduled', tutoringAgreementId: 'math', subject: 'Mathematics', plannedTopic: 'Quadratic equations',
   startsAtUtc: '2026-11-20T14:00:00Z', endsAtUtc: '2026-11-20T15:00:00Z', status: 'Scheduled',
-  cancellationReason: null, studentDisplayName: 'Anna Nowak', tutorFirstName: 'Maria', tutorLastName: 'Zielinska', charges: [],
+  cancellationReason: null, studentDisplayName: 'Anna Nowak', tutorUserName: 'maria_tutor', charges: [],
 };
 const unpaid: LessonListItem = { ...scheduled, lessonId: 'unpaid', status: 'Completed', subject: 'Physics',
   charges: [{ chargeId: 'charge-1', amount: 90, currency: 'PLN', paidAtUtc: null }] };
@@ -67,6 +67,7 @@ function setup(tutor: boolean, post = vi.fn().mockResolvedValue(undefined)) {
 it('shows payment status to the student without any payment mutation action', async () => {
   const { post } = setup(false);
   await screen.findByText('90 PLN · Unpaid');
+  expect(screen.getAllByText(/maria_tutor/).length).toBeGreaterThan(0);
   expect(screen.queryByRole('button', { name: /Mark .* as paid/ })).toBeNull();
   expect(screen.getAllByRole('button', { name: /^Cancel / })).toHaveLength(1);
   fireEvent.click(screen.getAllByRole('button', { name: /^Materials for/ })[0]);

@@ -15,7 +15,6 @@ type LiveLessonRoomProps = {
 
 export function LiveLessonRoom({ lesson, actions }: LiveLessonRoomProps) {
   const [section, setSection] = useState<Section>('Video');
-  const tutorName = [lesson.tutorFirstName, lesson.tutorLastName].filter(Boolean).join(' ');
 
   return <View style={ui.stack}>
     <Text style={ui.body}>ACTIVE</Text>
@@ -36,7 +35,7 @@ export function LiveLessonRoom({ lesson, actions }: LiveLessonRoomProps) {
       <LessonWhiteboard  lessonId={lesson.lessonId}  key={lesson.lessonId} />
     </View>     
     {section === 'Materials' && <WorkspaceCard title="Materials" detail="Lesson materials are not available in this room yet." />}
-    <WorkspaceCard title="Lesson participants" detail={`Tutor: ${tutorName || 'Tutor'} · Student: ${lesson.studentDisplayName}`} />
+    <WorkspaceCard title="Lesson participants" detail={`Tutor: ${lesson.tutorUserName} · Student: ${lesson.studentDisplayName}`} />
     {actions}
   </View>;
 }

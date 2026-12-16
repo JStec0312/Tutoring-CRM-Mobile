@@ -39,7 +39,7 @@ export function LessonList({ lessons, tutorOnly, onOpen, onCancel, renderActions
       <Text style={[styles.headerTopic, styles.strong]}>What</Text>
     </View>}
     {lessons.map(lesson => {
-      let participant = [lesson.tutorFirstName, lesson.tutorLastName].filter(Boolean).join(' ') || 'Tutor';
+      let participant = lesson.tutorUserName;
       if (tutorOnly) participant = lesson.studentDisplayName;
       let status = `${lesson.status} · ${lessonMinutes(lesson)} min`;
       if (lesson.status === 'Cancelled' && lesson.cancellationReason) {

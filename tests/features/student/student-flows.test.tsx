@@ -18,6 +18,7 @@ vi.mock('expo-router', () => ({
 }));
 
 import { CancelStudentLessonScreen } from '@/features/student/lesson/components/cancel-lesson-screen';
+import { StudentTutorsScreen } from '@/features/student/tutors/components/tutors-screen';
 import { StudentSettlementsScreen } from '@/features/student/payments/components/settlements-screen';
 import { ApiError } from '@/shared/api/api-error';
 
@@ -60,8 +61,8 @@ it('keeps the cancellation form and reason when the API rejects the request', as
 it('switches charge requests by agreement and keeps currencies separate', async () => {
   const get = vi.fn(async (path: string) => {
     if (path === '/api/students/me/agreements') return [
-      { agreementId: 'math', subject: 'Mathematics', tutorFirstName: 'Maria', tutorLastName: null },
-      { agreementId: 'physics', subject: 'Physics', tutorFirstName: 'Piotr', tutorLastName: null },
+      { agreementId: 'math', subject: 'Mathematics', tutorUserName: 'Maria' },
+      { agreementId: 'physics', subject: 'Physics', tutorUserName: 'Piotr' },
     ];
     if (path.endsWith('/math/charges')) return [
       { chargeId: 'one', lessonId: 'lesson-1', startsAtUtc: lesson.startsAtUtc, amount: 80, currency: 'PLN', paidAtUtc: null },
@@ -85,4 +86,18 @@ it('retries a failed lesson read before showing the form', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
   await screen.findByRole('textbox', { name: 'Cancellation reason' });
   expect(get).toHaveBeenCalledTimes(2);
+});
+
+it('shows the tutor username in the tutors tab without first or last names', async () => {
+  const get = vi.fn(async (path: string) => {
+    if (path === '/api/students/me/agreements') return [{
+      agreementId: 'math', subject: 'Mathematics', status: 'Active',
+      tutorUserName: 'maria_tutor', hourlyRate: 80, currency: 'PLN',
+    }];
+    if (path.endsWith('/math/lessons')) return [];
+    throw new Error(path);
+  });
+  renderScreen(<StudentTutorsScreen />, get as ApiClient['get']);
+  await screen.findByText('maria_tutor');
+  await screen.findByText('No lessons in this agreement.');
 });

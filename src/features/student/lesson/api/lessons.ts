@@ -12,8 +12,7 @@ export type StudentLesson = {
 };
 
 export type StudentLessonDetails = StudentLesson & {
-  tutorFirstName: string | null;
-  tutorLastName: string | null;
+  tutorUserName: string;
   estimatedAmount: number | null;
   currency: string | null;
 };

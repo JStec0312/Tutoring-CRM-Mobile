@@ -27,7 +27,7 @@ const { disconnected } = vi.hoisted(() => ({ disconnected: vi.fn() }));
 
 const lesson = {
   lessonId: 'lesson-1', tutoringAgreementId: 'agreement-1', subject: 'English',
-  studentDisplayName: 'Anna Nowak', tutorFirstName: 'Maria', tutorLastName: 'Kowalska',
+  studentDisplayName: 'Anna Nowak', tutorUserName: 'maria_tutor',
   startsAtUtc: '2026-11-25T16:00:00Z', endsAtUtc: '2026-11-25T17:00:00Z',
 };
 
@@ -47,6 +47,7 @@ it('loads the student active lesson and offers the shared call without tutor act
   await screen.findByRole('button', { name: 'Join call' });
   expect(get).toHaveBeenCalledWith('/api/lessons/current?tutorOnly=false', expect.objectContaining({ signal: expect.any(AbortSignal) }));
   expect(screen.getByText('English')).toBeTruthy();
+  expect(screen.getByText('Tutor: maria_tutor · Student: Anna Nowak')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'End lesson' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Start a lesson' })).toBeNull();
 });

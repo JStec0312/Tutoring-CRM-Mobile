@@ -31,9 +31,9 @@ All added endpoints require the `Student` role and a valid JWT `sub`. Ownership 
 
 | Method | Endpoint | Response |
 | --- | --- | --- |
-| GET | `/api/students/me/agreements` | Array of `{ agreementId, title, subject, status, tutorFirstName, tutorLastName, hourlyRate, currency }`. Includes agreements without lessons. |
+| GET | `/api/students/me/agreements` | Array of `{ agreementId, title, subject, status, tutorUserName, hourlyRate, currency }`. Includes agreements without lessons. |
 | GET | `/api/students/me/agreements/{agreementId}/lessons` | Array of `{ lessonId, tutoringAgreementId, subject, startsAtUtc, endsAtUtc, status, plannedTopic, cancellationReason }`, newest first. |
-| GET | `/api/students/me/lessons/{lessonId}` | Lesson fields above plus tutor names, `estimatedAmount` and `currency`. The estimate uses the current agreement rate and duration; actual charges come from the charges endpoint. |
+| GET | `/api/students/me/lessons/{lessonId}` | Lesson fields above plus `tutorUserName`, `estimatedAmount` and `currency`. The estimate uses the current agreement rate and duration; actual charges come from the charges endpoint. |
 | GET | `/api/students/me/agreements/{agreementId}/charges` | Array of active `{ chargeId, lessonId, startsAtUtc, amount, currency, paidAtUtc }` records, newest lesson first. |
 
 All lists are read-only, use no-tracking queries and accept request cancellation. There is no database schema change. A missing billing account or an owned agreement without lessons returns an empty list. Foreign and missing resources both return 404, with `Students.AgreementNotFound` for agreement reads and `Lessons.NotFoundForUser` for lesson details. Authentication failures return 401; wrong roles return 403; malformed route GUIDs do not match these endpoints. No private agreement notes, tutor progress observations, storage paths or another student's records are returned.

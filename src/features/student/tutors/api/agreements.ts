@@ -5,8 +5,7 @@ export type StudentAgreement = {
   title: string;
   subject: string;
   status: string;
-  tutorFirstName: string | null;
-  tutorLastName: string | null;
+  tutorUserName: string;
   hourlyRate: number | null;
   currency: string | null;
 };
@@ -15,9 +14,8 @@ export function getStudentAgreements(api: ApiClient, signal: AbortSignal) {
   return api.get<StudentAgreement[]>('/api/students/me/agreements', { signal });
 }
 
-export function tutorName(agreement: { tutorFirstName: string | null; tutorLastName: string | null }) {
-  const name = [agreement.tutorFirstName, agreement.tutorLastName].filter(Boolean).join(' ');
-  return name || 'Tutor';
+export function tutorName(agreement: { tutorUserName: string }) {
+  return agreement.tutorUserName;
 }
 
 export function agreementLabel(agreement: StudentAgreement) {

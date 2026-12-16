@@ -104,6 +104,7 @@ function AppNavigator() {
       <Stack.Screen name="(auth)/link-google" />
       <Stack.Screen name="(auth)/forgot-password" />
       <Stack.Screen name="(auth)/reset-password" />
+      <Stack.Screen name="(auth)/confirm-email" />
       <Stack.Screen name="invitations/[token]" />
     </Stack>
   );

@@ -17,11 +17,13 @@
 
 See [US-001](https://github.com/JStec0312/Tutoring-CRM-System/blob/dev/docs/technical_docs/backend_docs/user_stories/us_001/README.md) for optional profile fields and the verification email flow.
 
+The confirmation email opens `/confirm-email?token=...` in the frontend. The public page lets the user confirm the address with an anonymous `GET /api/auth/email/confirm?token=...`, then shows a sign-in link. Invalid/expired links and network errors are shown on the page. Local links use `http://localhost:8081`; Dev VPS links use `https://dev.tutoringcrm.pl`. Related issues: [System #200](https://github.com/JStec0312/Tutoring-CRM-System/issues/200) and [Mobile #1](https://github.com/JStec0312/Tutoring-CRM-Mobile/issues/1).
+
 ## Password recovery
 
 From `/sign-in`, open `/forgot-password` and submit the account email. The app sends `POST /api/auth/password-reset/request` with `{ email }` and shows the same confirmation for any `204 No Content` response. The emailed link opens `/reset-password?token=...`, where the app sends `POST /api/auth/password-reset` with `{ token, newPassword }`. Both requests are anonymous. An invalid or expired link offers a new request.
 
-The backend reads the frontend reset URL from `PasswordReset:ResetUrl` in `appsettings.json`. The local default is `http://localhost:8081/reset-password`. For a deployed frontend, override it with `PasswordReset__ResetUrl` set to the public HTTPS reset page. See [US-004](https://github.com/JStec0312/Tutoring-CRM-System/blob/dev/docs/technical_docs/backend_docs/user_stories/us_004/README.md) for token handling.
+The backend reads `PasswordReset:ResetUrl` from environment-specific settings: `appsettings.Local.json` uses `http://localhost:8081/reset-password` and `appsettings.Dev.json` uses `https://dev.tutoringcrm.pl/reset-password`. Custom deployments can override it with `PasswordReset__ResetUrl`. See [US-004](https://github.com/JStec0312/Tutoring-CRM-System/blob/dev/docs/technical_docs/backend_docs/user_stories/us_004/README.md) for token handling.
 
 ## HTTP contract
 

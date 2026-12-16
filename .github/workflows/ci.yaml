@@ -27,3 +27,5 @@ jobs:
         run: npm run export:web:dev
         env:
           EXPO_NO_DOTENV: '1'
+      - name: Check build selection
+        run: python3 -m unittest discover -s .github/scripts -v

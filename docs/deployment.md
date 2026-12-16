@@ -1,22 +1,33 @@
-# DEV web deployment
+# DEV web builds and deployments
 
-Related issue: [backend #197](https://github.com/JStec0312/Tutoring-CRM-System/issues/197).
+Related issue: [backend #207](https://github.com/JStec0312/Tutoring-CRM-System/issues/207).
 
-CI runs on push/PR. Deployment is manual on branch `dev`, through **DEV web release**. It is gated by repository variable `DEV_RELEASE_ENABLED=true`; leave unset until the cutover prerequisites are verified. No database migrations are permitted.
+CI runs on push/PR. Builds and deployments are separate manual workflows on `dev`. No workflow runs database migrations.
 
-The image name remains `ghcr.io/jstec0312/tutoring-crm-system-web`. This keeps the existing VPS controller's allowed namespace and previous rollback images valid. In that package's **Manage Actions access**, grant this repository Write access. Preserve the existing package and backend access. Publishing continues to use this repository's GITHUB_TOKEN.
+## Build and deploy
 
-Create environment `dev`, restricted to branch `dev`. Configure environment secrets `DEV_SSH_HOST`, `DEV_SSH_KEY`, `DEV_SSH_KNOWN_HOSTS` and variable `DEV_GOOGLE_WEB_CLIENT_ID`. Transfer keys directly into GitHub secrets, never into source or chat. The dedicated deployment key remains restricted by the VPS dispatcher.
+1. Select **Build web**, choose **dev**, then run it. It runs Mobile CI and publishes `ghcr.io/jstec0312/tutoring-crm-system-web:build-<run-id>-<attempt>` without connecting to the VPS.
+2. Copy **Build ID** from the successful build summary. Use the full `run-id-attempt` value, for example `123456789-1`.
+3. Select **Deploy web**, choose **dev**, enter that ID in `build_id`, and run it.
 
-The existing server controller updates only `web`, holds the server-wide deployment lock, checks readiness, and keeps independent current/previous API and web images. GitHub concurrency groups are repository-local; the server lock is what prevents overlap across the two repositories. Keep `/opt/tutoringcrm/dev`, project `tutoring-dev`, volumes, proxy and API unchanged.
+Deployment requires `DEV_RELEASE_ENABLED=true`. It accepts only a completed, successful Build web run from `dev` in this repository, downloads `web-release-<attempt>`, and checks that its revision matches the build and its digest is valid. The selected digest is passed to the existing VPS dispatcher with migrations fixed to `skip`. It does not rebuild or rerun application tests. New pushes do not change the selected image. The summary records the build ID, attempt, commit, image and result.
 
-## Cutover order
+The build ID includes the attempt, so rerunning a build does not change an earlier selection. Metadata artifacts are retained for 90 days, subject to repository settings. Missing, expired or deleted metadata stops deployment. Builds from before this change cannot be selected. Keep GHCR image tags so deployed and previous versions remain available.
 
-1. Verify mobile CI and backend tests from the split checkouts.
-2. Verify the running VPS state and preserve current/previous image digests, config and data backups using an administrator session.
-3. Configure package access, environment secrets and branch restrictions; verify registry access.
-4. Enable `DEV_RELEASE_ENABLED`; deploy web manually with migrations `skip`. Verify login and authenticated API operations, not just HTML.
-5. Roll back web and verify the previous revision. Confirm API and database were not restarted. Deploy the desired web revision again.
-6. Only after these checks merge the backend removal/API-only workflow. Until then the old web deployment remains available.
+## Deploy an older build
 
-Rollback restores the web image, not database state. Do not remove old images. Recreating web may briefly interrupt requests.
+Use **Deploy web** with the older build's `build_id`. It applies the same checks and deploys that exact image digest while preserving the current API version. The build metadata artifact and image must still be available.
+
+There is no separate rollback workflow or manual rollback command. Automatic recovery remains: if deployment fails readiness, the controller restores the web image that was running before the attempt and reports failure. Database schema and data are not restored.
+
+Update the controllers using `deployment/dev/install.sh` from the backend repository before using this version. It installs the two component controllers and dispatcher without restarting containers. Follow the backend controller update instructions.
+
+## Configuration
+
+The image namespace stays unchanged so the VPS controller and existing images remain valid. In the GHCR package's **Manage Actions access**, grant this repository Write access and preserve backend access. Publishing uses this repository's GITHUB_TOKEN.
+
+Environment `dev` must be restricted to branch `dev`. Keep environment secrets `DEV_SSH_HOST`, `DEV_SSH_KEY`, `DEV_SSH_KNOWN_HOSTS` and variable `DEV_GOOGLE_WEB_CLIENT_ID`. No new secrets are needed. Leave `DEV_RELEASE_ENABLED` unset until deployment prerequisites are ready. Manual workflow files must also exist on the default branch for their buttons to appear.
+
+The controller updates only web, checks HTML and its own revision, and tracks the current web image independently of API. GitHub concurrency groups are repository-local; the VPS lock prevents overlap across repositories. Container recreation can briefly interrupt requests. Verify login and authenticated API operations after deployment; HTML readiness alone does not cover them.
+
+Reference: [GitHub workflow artifacts](https://docs.github.com/en/actions/concepts/workflows-and-actions/workflow-artifacts).

@@ -1,0 +1,60 @@
+name: Deploy web
+run-name: Deploy web to DEV - build ${{ inputs.build_id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_id:
+        description: Build ID (run-id-attempt) from a successful Build web workflow (shown in its summary)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: tutoring-dev-release
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: dev
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Select a successful DEV build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SELECTED_REF: ${{ github.ref }}
+          BUILD_ID: ${{ inputs.build_id }}
+          RELEASE_ENABLED: ${{ vars.DEV_RELEASE_ENABLED }}
+        run: |
+          set -euo pipefail
+          test "$SELECTED_REF" = refs/heads/dev
+          test "$RELEASE_ENABLED" = true
+          python3 .github/scripts/select_build.py web
+      - name: Deploy web on VPS without migrations
+        env:
+          SSH_KEY: ${{ secrets.DEV_SSH_KEY }}
+          SSH_HOST: ${{ secrets.DEV_SSH_HOST }}
+          SSH_KNOWN_HOSTS: ${{ secrets.DEV_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$SSH_KEY" && test -n "$SSH_HOST" && test -n "$SSH_KNOWN_HOSTS"
+          [[ "$SSH_HOST" =~ ^[a-zA-Z0-9.-]+$ ]]
+          install -m 700 -d ~/.ssh
+          trap 'rm -f ~/.ssh/dev_key' EXIT
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/dev_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/dev_key ~/.ssh/known_hosts
+          [[ "$REVISION" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$IMAGE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          ssh -i ~/.ssh/dev_key -o BatchMode=yes -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -o ConnectTimeout=15 -o ServerAliveInterval=30 \
+            "crmdeploy@$SSH_HOST" "deploy web $REVISION $IMAGE_DIGEST skip"
+          echo "web deployment succeeded." >> "$GITHUB_STEP_SUMMARY"

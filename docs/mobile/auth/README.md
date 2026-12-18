@@ -76,3 +76,9 @@ npx expo start --web
 The Vitest suite covers platform-specific session API requests, native response validation, stale responses, concurrent `401` recovery, cancellation and sign-in/sign-out across simulated tabs. See the [target mobile architecture](../architecture/README.md) for the broader design.
 
 See [Google session exchange](google-session-exchange.md) for client token handling, UI and tests.
+
+## Personal data export
+
+Tutor and Student Profile & security pages include **Export my data**. The shared `features/auth/data-export` slice calls `GET /api/auth/data-export` through the authenticated API client. The client parses the JSON attachment response and the slice formats it for a selectable, scrollable inline preview. Closing the preview clears its state and aborts pending requests. Session generation changes remount the section so the next account cannot see the previous export. Nothing is stored in browser or device storage.
+
+Loading and errors appear on the page; failed requests can be retried. The response is displayed as text, never HTML. Backend scope: [US-074](https://github.com/JStec0312/Tutoring-CRM-System/issues/208).

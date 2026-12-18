@@ -32,7 +32,7 @@ Role-specific screens remain in `features/student/lessons` and `features/tutor/l
 | `tutorOnly` | `false` | `true` requires Tutor and scopes by `Agreement.Tutor.UserAccountId`. `false` requires Student and scopes by `Agreement.Student.UserAccountId`. |
 | `agreementId` | absent | Optional agreement filter applied inside the caller's role and ownership scope. |
 
-The response is `{ items, page, pageSize, totalCount }`. Each item contains lesson/agreement IDs, subject, planned topic, UTC start/end, status, cancellation reason, student display name, tutor first/last names, and `charges: [{ chargeId, lessonId, amount, currency, paidAtUtc }]`.
+The response is `{ items, page, pageSize, totalCount }`. Each item contains lesson/agreement IDs, subject, planned topic, UTC start/end, status, cancellation reason, student display name, tutor username, and `charges: [{ chargeId, lessonId, amount, currency, paidAtUtc }]`.
 
 The handler counts owned/filtered lessons and uses ordered Skip/Take before materializing records. A separate no-tracking query loads only active charges for those page lesson IDs, and verifies that each billing account and lesson belong to the same agreement. Private agreement notes and tutor progress observations are excluded. CancellationToken reaches all database operations and TimeProvider determines the filter boundary. There is no schema migration.
 

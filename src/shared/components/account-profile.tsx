@@ -8,7 +8,7 @@ import { useAuth } from '@/shared/session/AuthProvider';
 import { useWorkspaceMutation as useTutorMutation } from '@/shared/models/use-workspace-mutation';
 
 
-export type Profile = { firstName: string | null; lastName: string | null; phoneNumber: string | null };
+export type Profile = { userName: string };
 
 export function getProfile(api: ApiClient, signal: AbortSignal) {
   return api.get<Profile>('/api/users/me/profile', { signal });
@@ -16,30 +16,24 @@ export function getProfile(api: ApiClient, signal: AbortSignal) {
 
 export function ProfileForm({ profile }: { profile: Profile }) {
   const api = useApi();
-  const [firstName, setFirstName] = useState(profile.firstName ?? '');
-  const [lastName, setLastName] = useState(profile.lastName ?? '');
-  const [phone, setPhone] = useState(profile.phoneNumber ?? '');
+  const [userName, setUserName] = useState(profile.userName);
   const [saved, setSaved] = useState(false);
   const mutation = useTutorMutation();
 
   async function save() {
     setSaved(false);
     await api.put('/api/users/me/profile', {
-      firstName: firstName.trim() || null, lastName: lastName.trim() || null, phoneNumber: phone.trim() || null,
+      userName: userName.trim(),
     });
     setSaved(true);
   }
 
   return <>
-    <WorkspaceField label="First name" value={firstName} onChangeText={value => { setFirstName(value); setSaved(false); }}
+    <WorkspaceField label="Username" value={userName} onChangeText={value => { setUserName(value); setSaved(false); }}
       maxLength={100} editable={!mutation.busy} />
-    <WorkspaceField label="Last name" value={lastName} onChangeText={value => { setLastName(value); setSaved(false); }}
-      maxLength={100} editable={!mutation.busy} />
-    <WorkspaceField label="Phone number" keyboardType="phone-pad" value={phone}
-      onChangeText={value => { setPhone(value); setSaved(false); }} maxLength={30} editable={!mutation.busy} />
     {!!mutation.error && <Text accessibilityRole="alert" style={ui.error}>{mutation.error}</Text>}
     {saved && <Text accessibilityLiveRegion="polite" style={ui.body}>Profile saved.</Text>}
-    <WorkspaceButton primary label={mutation.busy ? 'Saving…' : 'Save profile'} disabled={mutation.busy}
+    <WorkspaceButton primary label={mutation.busy ? 'Saving…' : 'Save profile'} disabled={mutation.busy || !userName.trim()}
       onPress={() => void mutation.run(save)} />
   </>;
 }

@@ -27,7 +27,7 @@ const { disconnected } = vi.hoisted(() => ({ disconnected: vi.fn() }));
 
 const lesson = {
   lessonId: 'lesson-1', tutoringAgreementId: 'agreement-1', subject: 'English',
-  studentDisplayName: 'Anna Nowak', tutorUserName: 'maria_tutor',
+  studentDisplayName: 'Anna Nowak', tutorUserName: 'maria_tutor', studentHasAccount: true,
   startsAtUtc: '2026-11-25T16:00:00Z', endsAtUtc: '2026-11-25T17:00:00Z',
 };
 

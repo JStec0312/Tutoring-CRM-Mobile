@@ -11,6 +11,8 @@ import { ApiError } from '@/shared/api/api-error';
 vi.mock('@/shared/session/AuthProvider', () => ({ useSessionManager: () => ({ getGeneration: () => 0 }) }));
 vi.mock('@/shared/video-call/components/lesson-video-call', () => ({ LessonVideoCall: () => <div>Video call</div> }));
 
+vi.mock('@/shared/whiteboard/components/lesson-whiteboard', () => ({ LessonWhiteboard: () => <div>Whiteboard content</div> }));
+
 vi.mock('react-native', () => vi.importActual('react-native-web'));
 vi.mock('react-native-safe-area-context', async () => {
   const { View } = await vi.importActual<typeof import('react-native')>('react-native-web');
@@ -25,9 +27,9 @@ vi.mock('expo-router', () => ({
 beforeEach(() => vi.clearAllMocks());
 afterEach(cleanup);
 
-function activeLessonGet(lessonId: string | null) {
+function activeLessonGet(lessonId: string | null, studentHasAccount = true) {
   return vi.fn(async (path: string) => path.startsWith('/api/lessons/current')
-    ? { lesson: lessonId ? { lessonId } : null }
+    ? { lesson: lessonId ? { lessonId, studentHasAccount } : null }
     : []);
 }
 
@@ -83,4 +85,22 @@ it('reports an error and keeps the active lesson room when ending the lesson fai
   fireEvent.click(await findEnabledEndLessonButton());
   await screen.findByText('The lesson cannot be finalized.');
   expect(screen.getByText('ACTIVE')).toBeTruthy();
+});
+
+it('hides online tools and opens materials for a student without an account', async () => {
+  renderScreen(activeLessonGet('manual-lesson', false) as ApiClient['get']);
+  await screen.findByText('ACTIVE');
+  expect(screen.queryByRole('button', { name: 'Video' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Whiteboard' })).toBeNull();
+  expect(screen.queryByText('Video call')).toBeNull();
+  expect(screen.queryByText('Whiteboard content')).toBeNull();
+  expect(screen.getByText('Lesson materials are not available in this room yet.')).toBeTruthy();
+  await findEnabledEndLessonButton();
+});
+
+it('keeps video and whiteboard available for a student with an account', async () => {
+  renderScreen(activeLessonGet('account-lesson', true) as ApiClient['get']);
+  await screen.findByRole('button', { name: 'Video' });
+  fireEvent.click(screen.getByRole('button', { name: 'Whiteboard' }));
+  expect(screen.getByText('Whiteboard content')).toBeTruthy();
 });

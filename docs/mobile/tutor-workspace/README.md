@@ -27,6 +27,8 @@ The workspace implements the revised Tutor flows on web and mobile. It uses the 
 | `/tutor/profile` | Edits profile details and changes the CRM password. |
 | `/tutor/more` | Links to materials, statistics, notifications and profile on narrow screens. |
 
+The active lesson room uses `studentHasAccount` from `/api/lessons/current`. For manually added students without an account, it opens Materials and does not render Video or Whiteboard. Students with an account keep all three tabs.
+
 ## Code structure
 
 The [authenticated app layout](../../../src/app/%28app%29/_layout.tsx) guards the entire `(tutor)` route group. The [tutor layout](../../../src/app/%28app%29/%28tutor%29/_layout.tsx) wraps the route slot with the workspace header and navigation. Narrow layouts move navigation from the sidebar to the bottom and stack the main content.

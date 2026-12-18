@@ -8,6 +8,7 @@ export type CurrentLesson = {
   endsAtUtc: string;
   studentDisplayName: string;
   tutorUserName: string;
+  studentHasAccount: boolean;
 };
 
 // The server owns lesson status, so the state survives app restarts and works on every device.

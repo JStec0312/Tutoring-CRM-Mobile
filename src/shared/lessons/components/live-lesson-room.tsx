@@ -14,27 +14,36 @@ type LiveLessonRoomProps = {
 };
 
 export function LiveLessonRoom({ lesson, actions }: LiveLessonRoomProps) {
-  const [section, setSection] = useState<Section>('Video');
+  let initialSection: Section = 'Materials';
+  if (lesson.studentHasAccount) {
+    initialSection = 'Video';
+  }
+  const [section, setSection] = useState<Section>(initialSection);
+  const availableSections = sections.filter(name => lesson.studentHasAccount || name === 'Materials');
+  let activeSection = section;
+  if (!lesson.studentHasAccount) {
+    activeSection = 'Materials';
+  }
 
   return <View style={ui.stack}>
     <Text style={ui.body}>ACTIVE</Text>
     <WorkspaceCard title={lesson.subject} detail={`Student: ${lesson.studentDisplayName}`} />
     <ScrollView horizontal contentContainerStyle={styles.sections}>
-      {sections.map(name => <Pressable
+      {availableSections.map(name => <Pressable
         key={name}
         accessibilityRole="button"
-        accessibilityState={{ selected: section === name }}
+        accessibilityState={{ selected: activeSection === name }}
         onPress={() => setSection(name)}
-        style={[styles.section, section === name && styles.selectedSection]}
+        style={[styles.section, activeSection === name && styles.selectedSection]}
       ><Text style={ui.body}>{name}</Text></Pressable>)}
     </ScrollView>
-    <View style={[styles.panel, section !== 'Video' && styles.hidden]}>
+    {lesson.studentHasAccount && <View style={[styles.panel, activeSection !== 'Video' && styles.hidden]}>
       <LessonVideoCall lessonId={lesson.lessonId} />
-    </View>
-    <View style={[styles.panel, section !== 'Whiteboard' && styles.hidden]}>
+    </View>}
+    {lesson.studentHasAccount && <View style={[styles.panel, activeSection !== 'Whiteboard' && styles.hidden]}>
       <LessonWhiteboard  lessonId={lesson.lessonId}  key={lesson.lessonId} />
-    </View>     
-    {section === 'Materials' && <WorkspaceCard title="Materials" detail="Lesson materials are not available in this room yet." />}
+    </View>}
+    {activeSection === 'Materials' && <WorkspaceCard title="Materials" detail="Lesson materials are not available in this room yet." />}
     <WorkspaceCard title="Lesson participants" detail={`Tutor: ${lesson.tutorUserName} · Student: ${lesson.studentDisplayName}`} />
     {actions}
   </View>;

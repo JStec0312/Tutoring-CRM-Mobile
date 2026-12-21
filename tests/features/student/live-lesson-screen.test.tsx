@@ -15,6 +15,10 @@ vi.mock('react-native-safe-area-context', async () => {
   return { SafeAreaView: View };
 });
 vi.mock('@/shared/session/AuthProvider', () => ({ useSessionManager: () => ({ getGeneration: () => 0 }) }));
+vi.mock('@/features/lessons/live-materials', () => ({
+  LiveLessonMaterials: ({ agreementId, lessonId }: { agreementId: string; lessonId: string }) =>
+    <div>Materials for {agreementId} / {lessonId}</div>,
+}));
 vi.mock('@/shared/video-call/components/lesson-video-call', () => ({
   LessonVideoCall: ({ lessonId }: { lessonId: string }) => {
     const [connected, setConnected] = useState(false);
@@ -60,6 +64,7 @@ it('keeps the call mounted and connected while switching sections', async () => 
   expect(screen.queryByRole('button', { name: 'Connected lesson-1' })).toBeNull();
   expect(disconnected).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Materials' }));
+  expect(screen.getByText('Materials for agreement-1 / lesson-1')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Video' }));
   expect(screen.getByRole('button', { name: 'Connected lesson-1' })).toBeTruthy();
   expect(disconnected).not.toHaveBeenCalled();

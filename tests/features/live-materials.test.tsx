@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { useEffect } from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ApiProvider } from '@/shared/api/api-context';
 import type { ApiClient } from '@/shared/api/api-client';
@@ -24,8 +24,11 @@ it('uploads to the active lesson and refreshes only its materials and agreement-
   await screen.findByText('Shared');
   expect(screen.queryByText('Other lesson')).toBeNull();
   fireEvent.change(screen.getByRole('textbox', { name: 'Material title' }), { target: { value: ' Test ' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Choose file' }));
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Choose file' }));
+  });
   await screen.findByText('test.pdf');
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Upload material' }).getAttribute('aria-disabled')).not.toBe('true'));
   fireEvent.click(screen.getByRole('button', { name: 'Upload material' }));
   await screen.findByText('Material uploaded.');
   expect(post).toHaveBeenCalledTimes(1);

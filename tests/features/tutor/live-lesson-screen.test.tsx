@@ -9,6 +9,8 @@ import { ApiProvider } from '@/shared/api/api-context';
 import { ApiError } from '@/shared/api/api-error';
 
 vi.mock('@/shared/session/AuthProvider', () => ({ useSessionManager: () => ({ getGeneration: () => 0 }) }));
+vi.mock('@/features/lessons/live-materials', () => ({ LiveLessonMaterials: () => <div>Lesson materials upload</div> }));
+
 vi.mock('@/shared/video-call/components/lesson-video-call', () => ({ LessonVideoCall: () => <div>Video call</div> }));
 
 vi.mock('@/shared/whiteboard/components/lesson-whiteboard', () => ({ LessonWhiteboard: () => <div>Whiteboard content</div> }));
@@ -94,7 +96,7 @@ it('hides online tools and opens materials for a student without an account', as
   expect(screen.queryByRole('button', { name: 'Whiteboard' })).toBeNull();
   expect(screen.queryByText('Video call')).toBeNull();
   expect(screen.queryByText('Whiteboard content')).toBeNull();
-  expect(screen.getByText('Lesson materials are not available in this room yet.')).toBeTruthy();
+  expect(screen.getByText('Lesson materials upload')).toBeTruthy();
   await findEnabledEndLessonButton();
 });
 

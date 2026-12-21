@@ -11,9 +11,10 @@ type Section = (typeof sections)[number];
 type LiveLessonRoomProps = {
   lesson: CurrentLesson;
   actions?: ReactNode;
+  materials: ReactNode;
 };
 
-export function LiveLessonRoom({ lesson, actions }: LiveLessonRoomProps) {
+export function LiveLessonRoom({ lesson, actions, materials }: LiveLessonRoomProps) {
   let initialSection: Section = 'Materials';
   if (lesson.studentHasAccount) {
     initialSection = 'Video';
@@ -43,7 +44,7 @@ export function LiveLessonRoom({ lesson, actions }: LiveLessonRoomProps) {
     {lesson.studentHasAccount && <View style={[styles.panel, activeSection !== 'Whiteboard' && styles.hidden]}>
       <LessonWhiteboard  lessonId={lesson.lessonId}  key={lesson.lessonId} />
     </View>}
-    {activeSection === 'Materials' && <WorkspaceCard title="Materials" detail="Lesson materials are not available in this room yet." />}
+    {activeSection === 'Materials' && materials}
     <WorkspaceCard title="Lesson participants" detail={`Tutor: ${lesson.tutorUserName} · Student: ${lesson.studentDisplayName}`} />
     {actions}
   </View>;

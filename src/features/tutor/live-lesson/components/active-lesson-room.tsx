@@ -1,3 +1,4 @@
+import { LiveLessonMaterials } from '@/features/lessons/live-materials';
 import { useMutation } from '@tanstack/react-query';
 import { Text } from 'react-native';
 import { useApi } from '@/shared/api/api-context';
@@ -17,7 +18,7 @@ export function ActiveLessonRoom({ lesson }: { lesson: CurrentLesson }) {
   });
 
   return <TutorPage title="Active lesson">
-    <LiveLessonRoom key={lesson.lessonId} lesson={lesson} actions={<>
+    <LiveLessonRoom key={lesson.lessonId} lesson={lesson} materials={<LiveLessonMaterials key={lesson.lessonId} agreementId={lesson.tutoringAgreementId} lessonId={lesson.lessonId} />} actions={<>
       {end.isError && <Text accessibilityRole="alert" style={ui.error}>{errorMessage(end.error)}</Text>}
       <WorkspaceButton label="End lesson" disabled={end.isPending} onPress={() => {
         if (!end.isPending) end.mutate();

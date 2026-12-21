@@ -83,10 +83,17 @@ it('requests microphone permission independently', async () => {
 it('keeps the camera off when permission is denied and allows another attempt', async () => {
   state.request.mockResolvedValueOnce('denied');
   showRoom();
-  fireEvent.click(await screen.findByRole('button', { name: 'Turn camera on' }));
+  const cameraButton = await screen.findByRole('button', { name: 'Turn camera on' });
+  await act(async () => {
+    fireEvent.click(cameraButton);
+  });
   await screen.findByText('Camera access was denied. You can still participate with this device off.');
   expect(state.camera).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', { name: 'Turn camera on' }));
+  expect(cameraButton.getAttribute('aria-disabled')).not.toBe('true');
+  await act(async () => {
+    fireEvent.click(cameraButton);
+  });
+  expect(state.request).toHaveBeenCalledTimes(2);
   await waitFor(() => expect(state.camera).toHaveBeenCalledOnce());
 });
 

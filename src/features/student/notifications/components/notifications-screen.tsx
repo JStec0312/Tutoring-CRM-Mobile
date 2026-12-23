@@ -1,3 +1,4 @@
+import { ReceivedInvitations } from "@/features/student-invitations";
 import { useRouter } from 'expo-router';
 import { Text, View } from 'react-native';
 import { WorkspaceButton, workspaceStyles as ui } from '@/shared/components/ui/workspace-controls';
@@ -12,6 +13,7 @@ export function StudentNotificationsScreen() {
   const router = useRouter();
   const query = useWorkspaceQuery(getStudentNotifications);
   return <StudentPage code="C01" title="Notifications">
+    <ReceivedInvitations />
     <StudentQueryFeedback {...query} />
     {query.data && <StudentTable label="Lesson notifications" headings={['Notification', 'Lesson date', 'Action']}
       rows={query.data.map(lesson => {

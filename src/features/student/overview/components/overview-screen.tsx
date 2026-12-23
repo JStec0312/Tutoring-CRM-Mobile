@@ -1,3 +1,4 @@
+import { ReceivedInvitations } from "@/features/student-invitations";
 import { useRouter } from 'expo-router';
 import { Text, View } from 'react-native';
 import { WorkspaceButton, workspaceStyles as ui } from '@/shared/components/ui/workspace-controls';
@@ -16,6 +17,7 @@ export function StudentOverviewScreen() {
   const next = query.data?.next;
   return <StudentPage code="S01" title="Your learning overview">
     <Text style={ui.body}>Welcome to your learning workspace.</Text>
+    <ReceivedInvitations onAccepted={query.reload} />
     <StudentQueryFeedback {...query} />
     {query.data && <>
       <View style={studentStyles.notice}>

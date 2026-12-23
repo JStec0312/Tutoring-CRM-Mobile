@@ -5,9 +5,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ApiClient } from "@/shared/api/api-client";
 import { ApiProvider } from "@/shared/api/api-context";
 import { ApiError } from "@/shared/api/api-error";
-import { ParentStudentScreen } from "@/features/parent/student/components/ParentStudentScreen";
+import { ParentStudentDetails } from "@/features/parent/student/components/ParentStudentDetails";
 
-const { saveDownload, signOut } = vi.hoisted(() => ({ saveDownload: vi.fn().mockResolvedValue(undefined), signOut: vi.fn().mockResolvedValue(undefined) }));
+const { saveDownload } = vi.hoisted(() => ({ saveDownload: vi.fn().mockResolvedValue(undefined) }));
 vi.mock("react-native", () => vi.importActual("react-native-web"));
 vi.mock("react-native-safe-area-context", async () => {
   const { View } = await vi.importActual<typeof import("react-native")>("react-native-web");
@@ -17,7 +17,6 @@ vi.mock("expo-router", () => ({
   useFocusEffect: (callback: () => void) => useEffect(callback, [callback]),
   Link: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a>,
 }));
-vi.mock("@/shared/session/AuthProvider", () => ({ useAuth: () => ({ signOut }) }));
 vi.mock("@/features/tutor/materials/models/save-material-download", () => ({ saveMaterialDownload: saveDownload }));
 afterEach(cleanup);
 beforeEach(() => vi.clearAllMocks());
@@ -47,7 +46,7 @@ function setup(load = defaults) {
   const download = vi.fn().mockResolvedValue(new ArrayBuffer(4));
   const post = vi.fn();
   const api = { get, download, post } as unknown as ApiClient;
-  const element = (id: string) => <ApiProvider client={api}><ParentStudentScreen key={id} studentId={id} /></ApiProvider>;
+  const element = (id: string) => <ApiProvider client={api}><ParentStudentDetails key={id} studentId={id} /></ApiProvider>;
   const view = render(element("child-a"));
   return { ...view, get, download, post, selectStudent: (id: string) => view.rerender(element(id)) };
 }
@@ -55,7 +54,7 @@ function setup(load = defaults) {
 it("opens lessons for the selected child and agreement without mutation actions", async () => {
   const { get, post } = setup();
   await screen.findByText("Quadratic equations");
-  expect(screen.getByRole("heading", { name: "Anna" })).toBeTruthy();
+  expect(screen.queryByText("Back to parent portal")).toBeNull();
   expect(get).toHaveBeenCalledWith("/api/parents/me/students/child-a/agreements/math/lessons", expect.anything());
   expect(screen.queryByRole("button", { name: /Cancel lesson|Upload material|Mark paid/ })).toBeNull();
   expect(post).not.toHaveBeenCalled();
@@ -103,8 +102,7 @@ it("clears old student data while the next student loads", async () => {
   const { selectStudent, get } = setup();
   await screen.findByText("Quadratic equations");
   selectStudent("child-b");
-  expect(screen.queryByRole("heading", { name: "Anna" })).toBeNull();
-  await screen.findByRole("heading", { name: "Piotr" });
+  expect(screen.queryByText("Quadratic equations")).toBeNull();
   await waitFor(() => expect(get).toHaveBeenCalledWith("/api/parents/me/students/child-b/agreements/math/lessons", expect.anything()));
 });
 
@@ -142,11 +140,4 @@ it("shows empty states for lessons, materials and charges", async () => {
   await screen.findByText("No shared materials for this agreement.");
   fireEvent.click(screen.getByRole("button", { name: "Payments" }));
   await screen.findByText("No charges for this agreement.");
-});
-
-it("can sign out directly from the student overview", async () => {
-  setup();
-  await screen.findByRole("heading", { name: "Anna" });
-  fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
-  await waitFor(() => expect(signOut).toHaveBeenCalledOnce());
 });

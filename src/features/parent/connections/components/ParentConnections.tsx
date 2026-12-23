@@ -1,18 +1,23 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "expo-router";
 import { Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { workspaceStyles as ui } from "@/shared/components/ui/workspace-controls";
+import { StudentPage } from "@/features/student/workspace";
+import { ParentStudentDetails } from "../../student/components/ParentStudentDetails";
+import { ParentStudentPicker } from "./ParentStudentPicker";
 import { useApi } from "@/shared/api/api-context";
 import { SignOutButton } from "@/shared/components/ui/SignOutButton";
 import { useWorkspaceQuery, errorMessage } from "@/shared/models/use-workspace-query";
-import { FormField, FormScreen, FormSubmit, formStyles } from "@/shared/ui/FormScreen";
+import { FormField, FormSubmit, formStyles } from "@/shared/ui/FormScreen";
 import { FormError } from "@/shared/ui/FormError";
 import { FormTextButton } from "@/shared/ui/FormTextButton";
 import { shortDate, timeLabel } from "@/features/tutor/workspace/models/workspace-format";
 import { getParentDashboard, inviteStudent } from "../api/parent-connections";
 
-export function ParentConnections() {
+export function ParentConnections({ initialStudentId }: { initialStudentId?: string }) {
   const api = useApi();
   const dashboard = useWorkspaceQuery(getParentDashboard);
+  const [selectedStudentId, setSelectedStudentId] = useState(initialStudentId);
   const [showInvite, setShowInvite] = useState(false);
   const [email, setEmail] = useState("");
   const [pending, setPending] = useState(false);
@@ -51,14 +56,19 @@ export function ParentConnections() {
     }
   }
 
-  return <FormScreen title="Parent Portal">
-    <SignOutButton />
-    {!showInvite && <FormTextButton label="Invite student" onPress={() => {
-      setError(null);
-      setSent(false);
-      setShowInvite(true);
-    }} />}
-    <FormTextButton label="Refresh dashboard" onPress={dashboard.reload} disabled={dashboard.loading || pending} />
+  let student = dashboard.data?.students.find(item => item.studentId === selectedStudentId);
+  if (!student) student = dashboard.data?.students[0];
+
+  return <SafeAreaView style={{ flex: 1 }}><StudentPage title="Parent dashboard">
+    <View style={ui.row}>
+      <SignOutButton />
+      {!showInvite && <FormTextButton label="Invite student" onPress={() => {
+        setError(null);
+        setSent(false);
+        setShowInvite(true);
+      }} />}
+      <FormTextButton label="Refresh dashboard" onPress={dashboard.reload} disabled={dashboard.loading || pending} />
+    </View>
     {dashboard.loading && <Text accessibilityLiveRegion="polite">Loading dashboard…</Text>}
     <FormError message={dashboard.error ?? null} />
     {sent && <Text accessibilityLiveRegion="polite">Invitation created.</Text>}
@@ -70,17 +80,14 @@ export function ParentConnections() {
       <FormSubmit label="Send invitation" pending={pending} onPress={handleInvite} />
       <FormTextButton label="Cancel" disabled={pending} onPress={() => { setShowInvite(false); setError(null); }} />
     </>}
-    {!!dashboard.data?.students.length && <Text accessibilityRole="header" style={formStyles.description}>Connected students</Text>}
-    {dashboard.data?.students.map(student => <View key={student.studentId}>
-      <Text>{student.displayName}</Text>
-      <Link href={{ pathname: "/parent/students/[studentId]", params: { studentId: student.studentId } }}>
-        View lessons, materials and payments
-      </Link>
-    </View>)}
+    {student && dashboard.data && <>
+      <ParentStudentPicker students={dashboard.data.students} selected={student} onSelect={setSelectedStudentId} />
+      <ParentStudentDetails key={student.studentId} studentId={student.studentId} />
+    </>}
     {!!dashboard.data?.invitations.length && <Text accessibilityRole="header" style={formStyles.description}>Pending invitations</Text>}
     {dashboard.data?.invitations.map(invitation => <View key={invitation.invitationId}>
       <Text>{invitation.email}</Text>
       <Text style={formStyles.description}>Pending · Valid until {shortDate(invitation.validUntilUtc)} · {timeLabel(invitation.validUntilUtc)}</Text>
     </View>)}
-  </FormScreen>;
+  </StudentPage></SafeAreaView>;
 }

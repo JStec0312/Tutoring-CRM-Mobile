@@ -1,10 +1,6 @@
-import { useLocalSearchParams } from "expo-router";
-import { useAuth, useSessionManager } from "@/shared/session/AuthProvider";
-import { ParentStudentScreen } from "@/features/parent/student/components/ParentStudentScreen";
+import { Redirect, useLocalSearchParams } from "expo-router";
 
 export default function ParentStudentRoute() {
   const { studentId } = useLocalSearchParams<{ studentId: string }>();
-  useAuth();
-  const manager = useSessionManager();
-  return <ParentStudentScreen key={`${studentId}:${manager.getGeneration()}`} studentId={studentId ?? ""} />;
+  return <Redirect href={{ pathname: "/parent", params: { studentId } }} />;
 }

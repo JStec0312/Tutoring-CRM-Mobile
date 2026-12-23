@@ -1,1 +1,1 @@
-export type RegistrationRole = "student" | "tutor";
+export type RegistrationRole = "student" | "tutor" | "parent";

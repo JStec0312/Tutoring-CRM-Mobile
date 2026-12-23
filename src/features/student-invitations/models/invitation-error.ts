@@ -2,6 +2,10 @@ import { ApiError } from "@/shared/api/api-error";
 
 export function getInvitationError(error: unknown): string {
   if (error instanceof ApiError) {
+    if (error.code === "ParentInvitations.NotFound") return "This invitation link is invalid. Ask the parent for a new invitation.";
+    if (error.code === "ParentInvitations.Unavailable") return "This invitation has expired or has already been used.";
+    if (error.code === "ParentInvitations.RecipientMismatch") return "This invitation belongs to another email address. Use the invited student account.";
+    if (error.code === "Parents.AlreadyLinked") return "You are already connected with this parent.";
     if (error.code === "StudentInvitations.NotFound") {
       return "This invitation link is invalid. Ask your tutor for a new invitation.";
     }

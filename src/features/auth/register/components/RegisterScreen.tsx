@@ -63,7 +63,7 @@ export function RegisterScreen() {
     <FormScreen title="Utwórz konto">
       <RegistrationRolePicker
         role={role} onChange={setRole} disabled={pending}
-        label="Typ konta" studentLabel="Uczeń" tutorLabel="Korepetytor"
+        label="Typ konta" studentLabel="Uczeń" tutorLabel="Korepetytor" parentLabel="Rodzic"
       />
       <FormField
         label="Adres e-mail"

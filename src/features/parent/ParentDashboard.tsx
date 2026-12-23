@@ -1,13 +1,8 @@
-import { Text } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-
-import { SignOutButton } from "@/shared/components/ui/SignOutButton";
+import { useAuth, useSessionManager } from "@/shared/session/AuthProvider";
+import { ParentConnections } from "./connections/components/ParentConnections";
 
 export function ParentDashboard() {
-  return (
-    <SafeAreaView style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24 }}>
-      <Text accessibilityRole="header">Parent Portal</Text>
-      <SignOutButton />
-    </SafeAreaView>
-  );
+  useAuth();
+  const manager = useSessionManager();
+  return <ParentConnections key={manager.getGeneration()} />;
 }

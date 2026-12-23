@@ -6,6 +6,7 @@ export type { RegistrationRole } from "@/shared/session/registration-role";
 const endpoints = {
   student: "/api/auth/register/student",
   tutor: "/api/auth/register/tutor",
+  parent: "/api/auth/register/parent",
 } as const;
 
 export function registerAccount(

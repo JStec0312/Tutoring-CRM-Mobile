@@ -9,8 +9,12 @@ export type StudentCharge = {
   paidAtUtc: string | null;
 };
 
-export function getStudentCharges(api: ApiClient, agreementId: string, signal: AbortSignal) {
-  return api.get<StudentCharge[]>(`/api/students/me/agreements/${encodeURIComponent(agreementId)}/charges`, { signal });
+export function getStudentCharges(api: ApiClient, agreementId: string, signal: AbortSignal, studentId?: string) {
+  let path = `/api/students/me/agreements/${encodeURIComponent(agreementId)}/charges`;
+  if (studentId) {
+    path = `/api/parents/me/students/${encodeURIComponent(studentId)}/agreements/${encodeURIComponent(agreementId)}/charges`;
+  }
+  return api.get<StudentCharge[]>(path, { signal });
 }
 
 export function outstandingByCurrency(charges: StudentCharge[]) {

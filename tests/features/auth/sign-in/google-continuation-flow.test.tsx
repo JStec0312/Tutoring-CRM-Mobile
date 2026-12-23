@@ -46,7 +46,7 @@ async function setup({ initialPage = "/sign-in", linkResponse, googleStatus = "l
   let currentEmail: string | null = null;
   let currentRole = "Tutor";
   const issued = () => ({
-    accessToken: "header." + btoa(JSON.stringify({ sub: currentEmail, role: currentRole })) + ".signature",
+    accessToken: "header." + Buffer.from(JSON.stringify({ sub: currentEmail, role: currentRole })).toString("base64url") + ".signature",
     expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
   });
   const fetcher = vi.fn(async (url: RequestInfo | URL, options?: RequestInit) => {
@@ -276,21 +276,21 @@ async function startRegistration() {
   await screen.findByRole("button", { name: "Create account" });
 }
 
-it("opens Google registration instead of a notice and creates the account after form submission", async () => {
+it.each(["Student", "Parent"])("opens Google registration and creates a %s account after form submission", async (role) => {
   const { manager, registrationCalls } = await setup({ googleStatus: "registrationRequired" });
   await startRegistration();
   expect(replace).toHaveBeenCalledWith("/register-google");
   expect(screen.queryByLabelText("Email address")).toBeNull();
   expect(screen.queryByLabelText("Password")).toBeNull();
   expect(registrationCalls()).toHaveLength(0);
-  fireEvent.click(screen.getByRole("radio", { name: "Student" }));
+  fireEvent.click(screen.getByRole("radio", { name: role }));
   fireEvent.change(screen.getByLabelText("Username"), { target: { value: " new-student " } });
   fireEvent.click(screen.getByRole("button", { name: "Create account" }));
   await screen.findByText("Portal opened");
   expect(manager.getSnapshot().status).toBe("authenticated");
-  expect(manager.getSnapshot().roles).toEqual(["Student"]);
+  expect(manager.getSnapshot().roles).toEqual([role]);
   expect(JSON.parse(String(registrationCalls()[0][1]?.body))).toEqual({
-    continuationToken: "a".repeat(64), role: "Student", userName: "new-student", useNativeSession: false,
+    continuationToken: "a".repeat(64), role, userName: "new-student", useNativeSession: false,
   });
   act(() => replace("/register-google"));
   expect(screen.getByText(/registration attempt has expired or is no longer available/)).toBeTruthy();

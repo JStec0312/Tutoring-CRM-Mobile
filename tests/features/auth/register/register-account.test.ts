@@ -5,7 +5,7 @@ import { getRegistrationError } from "@/features/auth/register/models/registrati
 import { createApiClient } from "@/shared/api/api-client";
 
 describe("registerAccount", () => {
-  it.each(["student", "tutor"] as const)("registers a %s without a session", async (role) => {
+  it.each(["student", "tutor", "parent"] as const)("registers a %s without a session", async (role) => {
     const fetcher = vi.fn(async (_url: RequestInfo | URL, _options?: RequestInit) =>
       new Response(JSON.stringify({ userId: "new-user" }), { status: 201 }),
     );

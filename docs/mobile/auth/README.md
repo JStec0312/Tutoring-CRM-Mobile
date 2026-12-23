@@ -32,6 +32,7 @@ removing a participant disconnects the current call but does not revoke that tok
 | --- | --- | --- |
 | Student | `POST /api/auth/register/student` | `{ email, userName, password }` |
 | Tutor | `POST /api/auth/register/tutor` | `{ email, userName, password }` |
+| Parent | `POST /api/auth/register/parent` | `{ email, userName, password }` |
 
 See [US-001](https://github.com/JStec0312/Tutoring-CRM-System/blob/dev/docs/technical_docs/backend_docs/user_stories/us_001/README.md) for optional profile fields and the verification email flow.
 
@@ -71,10 +72,10 @@ The authenticated client attaches a bearer token and captures the session genera
 | --- | --- |
 | `restoring`, `restore-error` | `/session-status` |
 | `anonymous` | `/sign-in`, `/register` |
-| `authenticated` | `/` routes a Tutor to `/tutor` and a Student to `/student` |
+| `authenticated` | `/` routes a Tutor to `/tutor` and a Student to `/student` and a Parent to `/parent` |
 | Any session state | `/forgot-password`, `/reset-password` |
 
-The session manager exposes the `role` claim from the backend access token through `useAuth().roles`. It reads the claim on sign-in, restore and refresh, and clears roles on session reset. The root route uses [`getPortalRoute`](../../../src/shared/session/portal-route.ts) to select a portal. The helper prefers Tutor when both Tutor and Student claims are present. When the helper returns no route, `/` shows the unsupported-portal screen. The Parent route is disabled by the authenticated app layout.
+The session manager exposes the `role` claim from the backend access token through `useAuth().roles`. It reads the claim on sign-in, restore and refresh, and clears roles on session reset. The root route uses [`getPortalRoute`](../../../src/shared/session/portal-route.ts) to select a portal. The helper rejects accounts with multiple portal roles. When the helper returns no route, `/` shows the unsupported-portal screen. Both web and native layouts allow the Parent route only for the Parent portal. The parent portal includes a registered-student invitation form, connected students, refresh and sign-out. The student confirms the connection through `/parent-invitations/{token}` using the shared invitation screen. Connected students open read-only lesson, material and payment views in [US-075](https://github.com/JStec0312/Tutoring-CRM-System/issues/213). Parent registration also works through the shared Google registration form.
 
 The root waits for session restoration before mounting the navigator, which preserves the requested URL. Restoration errors go to `/session-status`. After restoration, the fallback is `/sign-in` for anonymous users and `/` for authenticated users. The password recovery routes are public, and the `(auth)` directory contributes no URL segment.
 
@@ -100,3 +101,11 @@ See [Google session exchange](google-session-exchange.md) for client token handl
 Tutor and Student Profile & security pages include **Export my data**. The shared `features/auth/data-export` slice calls `GET /api/auth/data-export` through the authenticated API client. The client parses the JSON attachment response and the slice formats it for a selectable, scrollable inline preview. Closing the preview clears its state and aborts pending requests. Session generation changes remount the section so the next account cannot see the previous export. Nothing is stored in browser or device storage.
 
 Loading and errors appear on the page; failed requests can be retried. The response is displayed as text, never HTML. Backend scope: [US-074](https://github.com/JStec0312/Tutoring-CRM-System/issues/208).
+
+## Parent connections (US-075)
+
+The parent sends `{ email }` to `POST /api/parents/me/student-invitations`. The recipient must already have an active registered Student account. The success state confirms queued email delivery; a link alone does not create a connection.
+
+`/parent-invitations/{token}` preserves the invitation kind and token during sign-in. The invited student previews the parent's username through `GET /api/parent-invitations/{token}` and explicitly confirms with `POST /api/parent-invitations/{token}/accept`. The screen reuses the student invitation component and shows invalid, expired, used and wrong-recipient errors. Preview requests are cancelled on blur; the route remounts on session changes.
+
+`GET /api/parents/me/students` supplies the connected-student list. The parent dashboard remounts for each session, reuses workspace loading/error handling and provides a refresh action. Existing Student and Tutor routes remain protected. The connection enables `/parent/students/{studentId}`. The screen selects a tutoring agreement, then opens Lessons, Materials or Payments. It reuses Student API adapters, agreement selection, responsive tables, query feedback and authenticated file download. It shows lesson dates/topics/statuses, shared materials, paid/unpaid lesson charges and outstanding totals by currency. Each change of student/session remounts the view; agreement changes cancel and discard prior section requests. Parent read routes recheck the link on the server, and all mutation endpoints remain protected.

@@ -106,6 +106,7 @@ function AppNavigator() {
       <Stack.Screen name="(auth)/reset-password" />
       <Stack.Screen name="(auth)/confirm-email" />
       <Stack.Screen name="invitations/[token]" />
+      <Stack.Screen name="parent-invitations/[token]" />
     </Stack>
   );
 }

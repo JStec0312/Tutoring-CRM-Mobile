@@ -17,8 +17,12 @@ export type StudentLessonDetails = StudentLesson & {
   currency: string | null;
 };
 
-export function getStudentLessons(api: ApiClient, agreementId: string, signal: AbortSignal) {
-  return api.get<StudentLesson[]>(`/api/students/me/agreements/${encodeURIComponent(agreementId)}/lessons`, { signal });
+export function getStudentLessons(api: ApiClient, agreementId: string, signal: AbortSignal, studentId?: string) {
+  let path = `/api/students/me/agreements/${encodeURIComponent(agreementId)}/lessons`;
+  if (studentId) {
+    path = `/api/parents/me/students/${encodeURIComponent(studentId)}/agreements/${encodeURIComponent(agreementId)}/lessons`;
+  }
+  return api.get<StudentLesson[]>(path, { signal });
 }
 
 export function getStudentLesson(api: ApiClient, lessonId: string, signal: AbortSignal) {

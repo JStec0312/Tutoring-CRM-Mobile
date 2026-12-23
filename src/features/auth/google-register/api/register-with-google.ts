@@ -17,6 +17,8 @@ export async function registerWithGoogle(
   let apiRole = "Tutor";
   if (role === "student") {
     apiRole = "Student";
+  } else if (role === "parent") {
+    apiRole = "Parent";
   }
 
   const response = await api.post<unknown>("/api/auth/google/register", {

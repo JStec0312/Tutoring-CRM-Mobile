@@ -15,6 +15,8 @@ const continuation = (): GoogleContinuation => ({
 it.each([
   ["student", "Student", false],
   ["tutor", "Tutor", true],
+  ["parent", "Parent", false],
+  ["parent", "Parent", true],
 ] as const)("registers %s with useNativeSession=%s", async (role, apiRole, native) => {
   const expiresAt = futureDate();
   const fetcher = vi.fn(async (_url: RequestInfo | URL, _options?: RequestInit) => Response.json({

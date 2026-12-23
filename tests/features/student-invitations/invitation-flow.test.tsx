@@ -34,7 +34,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-function setup(response = () => Promise.resolve(Response.json({ agreementId: "agreement-id" }))) {
+function setup(response = () => Promise.resolve(Response.json({ agreementId: "agreement-id" })), kind: "student" | "parent" = "student") {
   const fetcher = vi.fn(response);
   const api = createApiClient({ baseUrl: "https://api.example.com", fetcher, session: {
     getGeneration: () => 1,
@@ -45,7 +45,7 @@ function setup(response = () => Promise.resolve(Response.json({ agreementId: "ag
   const queryClient = new QueryClient();
   const invalidate = vi.spyOn(queryClient, "invalidateQueries");
   const view = render(<QueryClientProvider client={queryClient}><ApiProvider client={api}>
-    <InvitationScreen token="invitation-token" />
+    <InvitationScreen token="invitation-token" kind={kind} />
   </ApiProvider></QueryClientProvider>);
   return { ...view, fetcher, invalidate };
 }
@@ -133,4 +133,42 @@ it("retains the invitation if browser storage is blocked", () => {
   setPendingInvitation("invitation-token");
   expect(getPendingInvitation()).toBe("invitation-token");
   vi.restoreAllMocks();
+});
+
+
+it("returns a parent invitation to the correct route after sign-in", () => {
+  const { fetcher } = setup(undefined, "parent");
+  fireEvent.click(screen.getByRole("button", { name: "Sign in to continue" }));
+  expect(fetcher).not.toHaveBeenCalled();
+  auth.roles = ["Student"];
+  auth.status = "authenticated";
+  cleanup();
+  render(<PortalIndex />);
+  expect(screen.getByRole("status").textContent).toContain('"pathname":"/parent-invitations/[token]"');
+  expect(screen.getByRole("status").textContent).toContain('"token":"invitation-token"');
+});
+
+it("previews the parent before explicit acceptance and reuses the invitation screen", async () => {
+  auth.status = "authenticated";
+  auth.roles = ["Student"];
+  const { fetcher } = setup(() => Promise.resolve(Response.json({ parentName: "Test Parent" })), "parent");
+  await screen.findByText("Parent: Test Parent");
+  expect(fetcher).toHaveBeenCalledOnce();
+  expect(fetcher).toHaveBeenCalledWith("https://api.example.com/api/parent-invitations/invitation-token", expect.objectContaining({ method: "GET" }));
+  fireEvent.click(screen.getByRole("button", { name: "Accept invitation" }));
+  await screen.findByText("You are now connected with your parent.");
+  expect(fetcher).toHaveBeenLastCalledWith(
+    "https://api.example.com/api/parent-invitations/invitation-token/accept",
+    expect.objectContaining({ method: "POST" }),
+  );
+});
+
+it("does not offer parent acceptance to the wrong recipient and supports retry", async () => {
+  auth.status = "authenticated";
+  auth.roles = ["Student"];
+  const { fetcher } = setup(() => Promise.resolve(Response.json({ code: "ParentInvitations.RecipientMismatch" }, { status: 403 })), "parent");
+  await screen.findByText(/This invitation belongs to another email address/);
+  expect(screen.queryByRole("button", { name: "Accept invitation" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Retry invitation" }));
+  await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
 });

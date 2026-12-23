@@ -10,8 +10,10 @@ export type StudentAgreement = {
   currency: string | null;
 };
 
-export function getStudentAgreements(api: ApiClient, signal: AbortSignal) {
-  return api.get<StudentAgreement[]>('/api/students/me/agreements', { signal });
+export function getStudentAgreements(api: ApiClient, signal: AbortSignal, studentId?: string) {
+  let path = '/api/students/me/agreements';
+  if (studentId) path = `/api/parents/me/students/${encodeURIComponent(studentId)}/agreements`;
+  return api.get<StudentAgreement[]>(path, { signal });
 }
 
 export function tutorName(agreement: { tutorUserName: string }) {

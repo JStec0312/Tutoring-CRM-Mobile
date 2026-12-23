@@ -3,7 +3,7 @@ import { Redirect } from "expo-router";
 import { UnsupportedPortalScreen } from "@/features/portals/UnsupportedPortalScreen";
 import { useAuth } from "@/shared/session/AuthProvider";
 import { getPortalRoute } from "@/shared/session/portal-route";
-import { getPendingInvitation } from "@/features/student-invitations/models/pending-invitation";
+import { getPendingInvitation, getPendingInvitationKind } from "@/features/student-invitations/models/pending-invitation";
 
 export default function PortalIndex() {
   const { roles } = useAuth();
@@ -11,7 +11,9 @@ export default function PortalIndex() {
   const invitationToken = getPendingInvitation();
 
   if (invitationToken) {
-    return <Redirect href={{ pathname: "/invitations/[token]", params: { token: invitationToken } }} />;
+    let pathname: "/invitations/[token]" | "/parent-invitations/[token]" = "/invitations/[token]";
+    if (getPendingInvitationKind() === "parent") pathname = "/parent-invitations/[token]";
+    return <Redirect href={{ pathname, params: { token: invitationToken } }} />;
   }
 
   return portal ? <Redirect href={portal} /> : <UnsupportedPortalScreen />;

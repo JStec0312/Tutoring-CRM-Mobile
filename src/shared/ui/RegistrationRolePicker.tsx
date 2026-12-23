@@ -9,14 +9,16 @@ type Props = {
   label?: string;
   studentLabel?: string;
   tutorLabel?: string;
+  parentLabel?: string;
 };
 
 export function RegistrationRolePicker({
-  role, onChange, disabled, label = "Account type", studentLabel = "Student", tutorLabel = "Tutor",
+  role, onChange, disabled, label = "Account type", studentLabel = "Student", tutorLabel = "Tutor", parentLabel = "Parent",
 }: Props) {
   const choices = [
     { value: "student", label: studentLabel },
     { value: "tutor", label: tutorLabel },
+    { value: "parent", label: parentLabel },
   ] as const;
 
   return (

@@ -30,8 +30,8 @@ export default function AppLayout() {
           <Stack.Screen name="(student)" />
         </Stack.Protected>
 
-        <Stack.Protected guard={false} redirectTo={portal ?? '/'}>
-          <Stack.Screen name="(parent)/parent" />
+        <Stack.Protected guard={portal === '/parent'} redirectTo={portal ?? '/'}>
+          <Stack.Screen name="(parent)" />
         </Stack.Protected>
       </Stack>
     </VideoCallProvider>

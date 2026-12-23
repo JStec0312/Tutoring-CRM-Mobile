@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { Link } from "expo-router";
 import { Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import type { ApiClient } from "@/shared/api/api-client";
 import { WorkspaceButton, workspaceStyles as ui } from "@/shared/components/ui/workspace-controls";
 import { useWorkspaceQuery } from "@/shared/models/use-workspace-query";
@@ -30,7 +31,7 @@ export function ParentStudentScreen({ studentId }: { studentId: string }) {
   let title = "Student overview";
   if (query.data) title = query.data.student.displayName;
 
-  return <StudentPage title={title}>
+  return <SafeAreaView style={{ flex: 1 }}><StudentPage title={title}>
     <Link href="/parent">Back to parent portal</Link>
     <Text style={ui.body}>View lessons, learning materials and payments for this student. Changes are managed by the student and tutor.</Text>
     <StudentQueryFeedback {...query} />
@@ -47,5 +48,5 @@ export function ParentStudentScreen({ studentId }: { studentId: string }) {
       {view === "materials" && <ParentMaterials key={`${studentId}:${agreement.agreementId}`} agreementId={agreement.agreementId} tutorName={agreement.tutorUserName} />}
       {view === "payments" && <ParentPayments key={`${studentId}:${agreement.agreementId}`} studentId={studentId} agreementId={agreement.agreementId} />}
     </>}
-  </StudentPage>;
+  </StudentPage></SafeAreaView>;
 }

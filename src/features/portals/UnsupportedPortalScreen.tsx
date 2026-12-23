@@ -10,14 +10,14 @@ export function UnsupportedPortalScreen() {
     try {
       await signOut();
     } catch {
-      console.warn("Nie udało się zakończyć sesji na serwerze.");
+      console.warn("Could not sign out on the server.");
     }
   }
 
   return (
     <SafeAreaView style={{ flex: 1, justifyContent: "center", padding: 24, gap: 12 }}>
-      <Text accessibilityRole="alert">Nie można wybrać portalu dla tego konta.</Text>
-      <Button title="Wyloguj się" onPress={handleSignOut} />
+      <Text accessibilityRole="alert">Cannot select a portal for this account.</Text>
+      <Button title="Sign out" onPress={handleSignOut} />
     </SafeAreaView>
   );
 }

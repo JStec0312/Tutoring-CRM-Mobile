@@ -9,9 +9,9 @@ export function SignOutButton() {
     try {
       await signOut();
     } catch {
-      console.warn("Nie udało się zakończyć sesji na serwerze.");
+      console.warn("Could not sign out on the server.");
     }
   }
 
-  return <Button title="Wyloguj się" onPress={handleSignOut} />;
+  return <Button title="Sign out" onPress={handleSignOut} />;
 }

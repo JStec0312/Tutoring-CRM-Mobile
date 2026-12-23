@@ -24,12 +24,12 @@ export function RegisterScreen() {
     if (submitting.current) return;
 
     if (!role) {
-      setError("Wybierz typ konta.");
+      setError("Select an account type.");
       return;
     }
 
     if (!email.trim() || !userName.trim() || !password.trim()) {
-      setError("Podaj adres e-mail, nazwę użytkownika i hasło.");
+      setError("Enter your email address, username and password.");
       return;
     }
 
@@ -50,23 +50,23 @@ export function RegisterScreen() {
 
   if (registered) {
     return (
-      <FormScreen title="Potwierdź adres e-mail">
+      <FormScreen title="Confirm your email address">
         <Text style={formStyles.description}>
-          Konto zostało utworzone. Otwórz link wysłany na adres {email.trim()}, a następnie się zaloguj.
+          Your account has been created. Open the link sent to {email.trim()}, then sign in.
         </Text>
-        <Link href="/sign-in" dismissTo style={formStyles.link}>Przejdź do logowania</Link>
+        <Link href="/sign-in" dismissTo style={formStyles.link}>Go to sign in</Link>
       </FormScreen>
     );
   }
 
   return (
-    <FormScreen title="Utwórz konto">
+    <FormScreen title="Create account">
       <RegistrationRolePicker
         role={role} onChange={setRole} disabled={pending}
-        label="Typ konta" studentLabel="Uczeń" tutorLabel="Korepetytor" parentLabel="Rodzic"
+        label="Account type" studentLabel="Student" tutorLabel="Tutor" parentLabel="Parent"
       />
       <FormField
-        label="Adres e-mail"
+        label="Email address"
         value={email}
         onChangeText={setEmail}
         autoCapitalize="none"
@@ -77,7 +77,7 @@ export function RegisterScreen() {
         editable={!pending}
       />
       <FormField
-        label="Nazwa użytkownika"
+        label="Username"
         value={userName}
         onChangeText={setUserName}
         autoCapitalize="none"
@@ -88,7 +88,7 @@ export function RegisterScreen() {
       />
       <View style={styles.roleGroup}>
         <FormField
-          label="Hasło"
+          label="Password"
           value={password}
           onChangeText={setPassword}
           secureTextEntry
@@ -98,13 +98,13 @@ export function RegisterScreen() {
           editable={!pending}
         />
         <Text style={formStyles.description}>
-          Od 8 do 128 znaków, w tym mała i wielka litera, cyfra oraz znak specjalny.
+          Use 8 to 128 characters, including lowercase and uppercase letters, a number and a special character.
         </Text>
       </View>
       <FormError message={error} />
-      <FormSubmit label="Utwórz konto" pending={pending} onPress={handleRegister} />
+      <FormSubmit label="Create account" pending={pending} onPress={handleRegister} />
       {!pending && (
-        <Link href="/sign-in" dismissTo style={formStyles.link}>Masz konto? Zaloguj się</Link>
+        <Link href="/sign-in" dismissTo style={formStyles.link}>Already have an account? Sign in</Link>
       )}
     </FormScreen>
   );

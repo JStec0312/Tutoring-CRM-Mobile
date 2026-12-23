@@ -7,7 +7,7 @@ import { ApiProvider } from "@/shared/api/api-context";
 import { ApiError } from "@/shared/api/api-error";
 import { ParentStudentScreen } from "@/features/parent/student/components/ParentStudentScreen";
 
-const { saveDownload } = vi.hoisted(() => ({ saveDownload: vi.fn().mockResolvedValue(undefined) }));
+const { saveDownload, signOut } = vi.hoisted(() => ({ saveDownload: vi.fn().mockResolvedValue(undefined), signOut: vi.fn().mockResolvedValue(undefined) }));
 vi.mock("react-native", () => vi.importActual("react-native-web"));
 vi.mock("react-native-safe-area-context", async () => {
   const { View } = await vi.importActual<typeof import("react-native")>("react-native-web");
@@ -17,6 +17,7 @@ vi.mock("expo-router", () => ({
   useFocusEffect: (callback: () => void) => useEffect(callback, [callback]),
   Link: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a>,
 }));
+vi.mock("@/shared/session/AuthProvider", () => ({ useAuth: () => ({ signOut }) }));
 vi.mock("@/features/tutor/materials/models/save-material-download", () => ({ saveMaterialDownload: saveDownload }));
 afterEach(cleanup);
 beforeEach(() => vi.clearAllMocks());
@@ -141,4 +142,11 @@ it("shows empty states for lessons, materials and charges", async () => {
   await screen.findByText("No shared materials for this agreement.");
   fireEvent.click(screen.getByRole("button", { name: "Payments" }));
   await screen.findByText("No charges for this agreement.");
+});
+
+it("can sign out directly from the student overview", async () => {
+  setup();
+  await screen.findByRole("heading", { name: "Anna" });
+  fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+  await waitFor(() => expect(signOut).toHaveBeenCalledOnce());
 });

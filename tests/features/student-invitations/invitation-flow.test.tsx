@@ -114,7 +114,9 @@ it("keeps the confirmation available for retry after a network failure", async (
   fireEvent.click(screen.getByRole("button", { name: "Accept invitation" }));
   await screen.findByText("Cannot connect to the server. Check your connection and try again.");
   fetcher.mockImplementation(() => Promise.resolve(Response.json({ agreementId: "agreement-id" })));
-  fireEvent.click(screen.getByRole("button", { name: "Accept invitation" }));
+  const retry = screen.getByRole("button", { name: "Accept invitation" });
+  await waitFor(() => expect(retry.getAttribute("aria-disabled")).not.toBe("true"));
+  await act(async () => { fireEvent.click(retry); });
   await screen.findByText("Invitation accepted");
 });
 

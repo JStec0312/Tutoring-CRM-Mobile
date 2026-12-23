@@ -57,5 +57,5 @@ it("explains that a Google-only account should sign in with Google", async () =>
     fetcher: async () => Response.json({ code: "Auth.GoogleAccountHasNoPassword" }, { status: 409 }),
   });
   await expect(requestPasswordReset(api, "google@example.com").catch(getRequestPasswordResetError))
-    .resolves.toBe("To konto jest połączone z Google i nie ma ustawionego hasła. Zaloguj się przez Google.");
+    .resolves.toBe("This account is linked to Google and has no password. Sign in with Google.");
 });

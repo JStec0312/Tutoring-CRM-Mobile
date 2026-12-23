@@ -22,7 +22,7 @@ export function ResetPasswordScreen({ token }: { token: string }) {
 
     if (!password.trim() || password !== confirmation) {
       setError({
-        message: password.trim() ? "Hasła muszą być takie same." : "Podaj nowe hasło.",
+        message: password.trim() ? "Passwords must match." : "Enter a new password.",
       });
       return;
     }
@@ -45,25 +45,25 @@ export function ResetPasswordScreen({ token }: { token: string }) {
 
   if (!token || error?.invalidLink) {
     return (
-      <FormScreen title="Link jest niedostępny">
-        <FormError message={error?.message ?? "Otwórz pełny link z wiadomości e-mail."} />
-        <Link href="/forgot-password" replace style={formStyles.link}>Poproś o nowy link</Link>
+      <FormScreen title="Link unavailable">
+        <FormError message={error?.message ?? "Open the complete link from your email."} />
+        <Link href="/forgot-password" replace style={formStyles.link}>Request a new link</Link>
       </FormScreen>
     );
   }
 
   if (completed) {
     return (
-      <FormScreen title="Hasło zostało zmienione">
-        <Link href="/sign-in" replace style={formStyles.link}>Przejdź do logowania</Link>
+      <FormScreen title="Password changed">
+        <Link href="/sign-in" replace style={formStyles.link}>Go to sign in</Link>
       </FormScreen>
     );
   }
 
   return (
-    <FormScreen title="Ustaw nowe hasło">
+    <FormScreen title="Set a new password">
       <FormField
-        label="Nowe hasło"
+        label="New password"
         value={password}
         onChangeText={setPassword}
         secureTextEntry
@@ -71,10 +71,10 @@ export function ResetPasswordScreen({ token }: { token: string }) {
         editable={!pending}
       />
       <Text style={formStyles.description}>
-        Od 8 do 128 znaków, w tym mała i wielka litera, cyfra oraz znak specjalny.
+        Use 8 to 128 characters, including lowercase and uppercase letters, a number and a special character.
       </Text>
       <FormField
-        label="Powtórz nowe hasło"
+        label="Confirm new password"
         value={confirmation}
         onChangeText={setConfirmation}
         secureTextEntry
@@ -84,7 +84,7 @@ export function ResetPasswordScreen({ token }: { token: string }) {
         editable={!pending}
       />
       <FormError message={error?.message ?? null} />
-      <FormSubmit label="Zapisz nowe hasło" pending={pending} onPress={handleReset} />
+      <FormSubmit label="Save new password" pending={pending} onPress={handleReset} />
     </FormScreen>
   );
 }

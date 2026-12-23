@@ -8,3 +8,16 @@ export function inviteStudent(api: ApiClient, email: string) {
     "/api/parents/me/student-invitations", { email: email.trim() },
   );
 }
+
+export type PendingParentInvitation = { invitationId: string; email: string; validUntilUtc: string };
+
+export function getPendingParentInvitations(api: ApiClient, signal: AbortSignal) {
+  return api.get<PendingParentInvitation[]>("/api/parents/me/student-invitations", { signal });
+}
+
+export async function getParentDashboard(api: ApiClient, signal: AbortSignal) {
+  const [students, invitations] = await Promise.all([
+    getLinkedStudents(api, signal), getPendingParentInvitations(api, signal),
+  ]);
+  return { students, invitations };
+}

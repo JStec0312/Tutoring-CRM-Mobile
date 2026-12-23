@@ -4,21 +4,21 @@ export function getRegistrationError(error: unknown): string {
   if (error instanceof ApiError) {
     switch (error.code) {
       case "Email.InvalidEmailAddressFormat":
-        return "Podaj poprawny adres e-mail.";
+        return "Enter a valid email address.";
       case "Email.AlreadyTaken":
-        return "Ten adres e-mail jest już zajęty.";
+        return "This email address is already taken.";
       case "Username.AlreadyTaken":
-        return "Ta nazwa użytkownika jest już zajęta.";
+        return "This username is already taken.";
       case "Password.PolicyViolation":
-        return "Hasło nie spełnia wymagań.";
+        return "The password does not meet the requirements.";
       case "Network.Unavailable":
-        return "Nie można połączyć się z serwerem.";
+        return "Cannot connect to the server.";
     }
 
     if (error.status === 429) {
-      return "Zbyt wiele prób rejestracji. Spróbuj ponownie za chwilę.";
+      return "Too many registration attempts. Please try again shortly.";
     }
   }
 
-  return "Nie udało się utworzyć konta. Spróbuj ponownie.";
+  return "Could not create your account. Please try again.";
 }

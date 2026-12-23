@@ -117,3 +117,13 @@ The student overview and Notifications page both show the shared `ReceivedInvita
 Review is separate from acceptance. Parent review explains access to lessons, materials and payments. Confirmation sends `POST /api/students/me/invitations/{invitationId}/accept` with `{ type: "Tutor" }` or `{ type: "Parent" }`; the server rechecks the signed-in recipient and reuses the existing acceptance handlers. Success refreshes the inbox and the student overview; failures keep the review and show an error. Repeated clicks are blocked while a request is pending. Loading, empty, retry and manual refresh states are supported.
 
 Overview and Notifications routes remount when the session generation changes. Existing email-link invitation routes remain available. Related: [System #201](https://github.com/JStec0312/Tutoring-CRM-System/issues/201), [US-006](https://github.com/JStec0312/Tutoring-CRM-System/blob/dev/docs/technical_docs/backend_docs/user_stories/us_006/README.md) and [US-075](https://github.com/JStec0312/Tutoring-CRM-System/issues/213).
+
+## Interface language
+
+Application interface text is in English, including registration, password recovery, validation feedback, portal errors and sign-out. Tracked in [client issue #2](https://github.com/JStec0312/Tutoring-CRM-Mobile/issues/2).
+
+## Parent dashboard actions
+
+The parent dashboard combines `GET /api/parents/me/students` with `GET /api/parents/me/student-invitations`. Empty results leave the content area empty, with Invite student, refresh and Sign out actions available. The invitation form opens on demand. Sending an invitation closes the form and refreshes the pending list; errors preserve the form. Pending entries show the recipient email and expiry. The linked-student read screen also includes Sign out. Parent dashboard work is tracked in [System #213](https://github.com/JStec0312/Tutoring-CRM-System/issues/213).
+
+Manual web verification confirmed the on-demand parent invitation form and sign-out directly from the linked-student read screen. Newly added backend handlers require a full API restart to refresh MediatR registration when hot reload retains the existing host.

@@ -3,18 +3,18 @@ import { ApiError } from "@/shared/api/api-error";
 export function getRequestPasswordResetError(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.code === "Auth.GoogleAccountHasNoPassword") {
-      return "To konto jest połączone z Google i nie ma ustawionego hasła. Zaloguj się przez Google.";
+      return "This account is linked to Google and has no password. Sign in with Google.";
     }
     if (error.code === "Email.InvalidEmailAddressFormat") {
-      return "Podaj poprawny adres e-mail.";
+      return "Enter a valid email address.";
     }
     if (error.code === "Network.Unavailable") {
-      return "Nie można połączyć się z serwerem.";
+      return "Cannot connect to the server.";
     }
     if (error.status === 429) {
-      return "Zbyt wiele prób. Spróbuj ponownie za chwilę.";
+      return "Too many attempts. Please try again shortly.";
     }
   }
 
-  return "Nie udało się wysłać zgłoszenia. Spróbuj ponownie.";
+  return "Could not request a password reset. Please try again.";
 }

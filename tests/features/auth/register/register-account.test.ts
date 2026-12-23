@@ -43,6 +43,6 @@ describe("registerAccount", () => {
       password: "Secret123!",
     }).catch(getRegistrationError);
 
-    await expect(result).resolves.toBe("Ten adres e-mail jest już zajęty.");
+    await expect(result).resolves.toBe("This email address is already taken.");
   });
 });

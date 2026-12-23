@@ -33,7 +33,7 @@ const BASE_URL = resolveApiBaseUrl(
 
 const credentials = Platform.OS === "web" ? "include" : "omit";
 
-// Tworzymy zależności sesji.
+// Create the session dependencies.
 function createSession() {
   const authHttp = createApiClient({
     baseUrl: BASE_URL,
@@ -53,7 +53,7 @@ function createSession() {
   });
 }
 
-// Łączymy SessionManager z klientem HTTP.
+// Connect SessionManager to the HTTP client.
 function ApiBridge({ children }: PropsWithChildren) {
   const manager = useSessionManager();
 
@@ -70,7 +70,7 @@ function ApiBridge({ children }: PropsWithChildren) {
   return <ApiProvider client={api}>{children}</ApiProvider>;
 }
 
-// Decydujemy, które grupy tras są dostępne.
+// Determine which route groups are available.
 function AppNavigator() {
   const { status } = useAuth();
   if (status === "restoring") return null;

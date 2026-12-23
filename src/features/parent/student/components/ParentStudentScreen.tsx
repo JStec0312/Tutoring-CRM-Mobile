@@ -3,6 +3,7 @@ import { Link } from "expo-router";
 import { Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { ApiClient } from "@/shared/api/api-client";
+import { SignOutButton } from "@/shared/components/ui/SignOutButton";
 import { WorkspaceButton, workspaceStyles as ui } from "@/shared/components/ui/workspace-controls";
 import { useWorkspaceQuery } from "@/shared/models/use-workspace-query";
 import { AgreementPicker, StudentPage, StudentQueryFeedback } from "@/features/student/workspace";
@@ -32,7 +33,10 @@ export function ParentStudentScreen({ studentId }: { studentId: string }) {
   if (query.data) title = query.data.student.displayName;
 
   return <SafeAreaView style={{ flex: 1 }}><StudentPage title={title}>
-    <Link href="/parent">Back to parent portal</Link>
+    <View style={ui.row}>
+      <Link href="/parent">Back to parent portal</Link>
+      <SignOutButton />
+    </View>
     <Text style={ui.body}>View lessons, learning materials and payments for this student. Changes are managed by the student and tutor.</Text>
     <StudentQueryFeedback {...query} />
     {query.data && <AgreementPicker agreements={query.data.agreements} selected={agreement?.agreementId}

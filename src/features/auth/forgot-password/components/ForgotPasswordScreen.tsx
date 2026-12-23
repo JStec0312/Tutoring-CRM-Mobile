@@ -20,7 +20,7 @@ export function ForgotPasswordScreen() {
     if (submitting.current) return;
 
     if (!email.trim()) {
-      setError("Podaj adres e-mail.");
+      setError("Enter your email address.");
       return;
     }
 
@@ -39,15 +39,15 @@ export function ForgotPasswordScreen() {
   }
 
   return (
-    <FormScreen title={requested ? "Sprawdź pocztę" : "Odzyskaj hasło"}>
+    <FormScreen title={requested ? "Check your email" : "Reset your password"}>
       {requested ? (
         <Text accessibilityRole="alert" style={formStyles.description}>
-          Jeśli z tym adresem jest powiązane aktywne konto, otrzymasz link do ustawienia nowego hasła.
+          If an active account is associated with this email address, you will receive a link to set a new password.
         </Text>
       ) : (
         <>
           <FormField
-            label="Adres e-mail"
+            label="Email address"
             value={email}
             onChangeText={setEmail}
             autoCapitalize="none"
@@ -60,11 +60,11 @@ export function ForgotPasswordScreen() {
             editable={!pending}
           />
           <FormError message={error} />
-          <FormSubmit label="Wyślij link" pending={pending} onPress={handleRequest} />
+          <FormSubmit label="Send reset link" pending={pending} onPress={handleRequest} />
         </>
       )}
       {!pending && (
-        <Link href="/sign-in" dismissTo style={formStyles.link}>Wróć do logowania</Link>
+        <Link href="/sign-in" dismissTo style={formStyles.link}>Back to sign in</Link>
       )}
     </FormScreen>
   );

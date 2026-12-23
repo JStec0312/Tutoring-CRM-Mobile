@@ -172,8 +172,8 @@ export function createApiClient({
     patch: <T = void>(path: string, body?: unknown, options?: RequestOptions) =>
       request<T>("PATCH", path, body, options),
 
-    delete: <T = void>(path: string, options?: RequestOptions) =>
-      request<T>("DELETE", path, undefined, options),
+    delete: <T = void>(path: string, options?: RequestOptions & { body?: unknown }) =>
+      request<T>("DELETE", path, options?.body, options),
   };
 }
 

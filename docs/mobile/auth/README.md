@@ -1,5 +1,23 @@
 # Mobile authentication
 
+## Account deletion
+
+Both Profile & security screens include a Delete account section. Opening it shows
+the permanent effects: profile anonymization, preservation of lesson/billing history
+for the other participant, cancellation of future lessons, and disconnection from
+video and whiteboard sessions. The red button requires a continuous three-second
+hold with visible progress. Release, blur, app/page backgrounding, navigation and
+account changes cancel the hold. Keyboard and screen-reader users can instead type
+the exact word `DELETE` and activate the confirmation button.
+
+The `features/auth/delete-account` slice sends `DELETE /api/users/me` with
+`{"confirmDeletion":true}` through the authenticated shared client. It prevents
+duplicate submissions, keeps the session on failure and calls the session manager's
+sign-out after success to clear credentials and synchronize browser tabs. Video
+disconnection is retried by the backend outbox if LiveKit is unavailable. On
+self-hosted LiveKit, a previously issued video token remains valid until expiry;
+removing a participant disconnects the current call but does not revoke that token.
+
 ## Runtime wiring
 
 - [`src/app/_layout.tsx`](../../../src/app/_layout.tsx) creates one session manager per root mount. It injects a plain HTTP client into the auth API and exposes a separate bearer-authenticated client via `ApiProvider`. Both clients use `EXPO_PUBLIC_API_URL`.

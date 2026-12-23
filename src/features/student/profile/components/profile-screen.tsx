@@ -1,4 +1,5 @@
 import { DataExportSection } from '@/features/auth/data-export';
+import { DeleteAccountSection } from '@/features/auth/delete-account';
 import { View, StyleSheet } from 'react-native';
 import { getProfile, ProfileForm, PasswordForm } from '@/shared/components/account-profile';
 import { WorkspaceButton } from '@/shared/components/ui/workspace-controls';
@@ -15,6 +16,7 @@ export function StudentProfileScreen() {
       {query.data && <ProfileForm profile={query.data} />}
       <PasswordForm />
       <DataExportSection />
+      <DeleteAccountSection />
       <WorkspaceButton label="Sign out" onPress={() => void signOut().catch(() => console.warn('Could not sign out on the server.'))} />
     </View>
   </StudentPage>;

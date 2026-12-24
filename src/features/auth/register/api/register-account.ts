@@ -9,14 +9,32 @@ const endpoints = {
   parent: "/api/auth/register/parent",
 } as const;
 
-export function registerAccount(
+type RegistrationInput = {
+  email: string;
+  password: string;
+  userName: string;
+  is16OrOlder?: boolean | null;
+  parentEmail?: string;
+};
+
+export async function registerAccount(
   api: ApiClient,
   role: RegistrationRole,
-  { email, password, userName }: { email: string; password: string; userName: string },
+  input: RegistrationInput,
 ) {
-  return api.post(endpoints[role], {
-    email: email.trim(),
-    userName: userName.trim(),
-    password,
-  }, { auth: false });
+  const body: RegistrationInput = {
+    email: input.email.trim(),
+    userName: input.userName.trim(),
+    password: input.password,
+  };
+  if (role === "student") {
+    body.is16OrOlder = input.is16OrOlder;
+    if (input.is16OrOlder === false) {
+      body.parentEmail = input.parentEmail?.trim();
+    }
+  }
+  const response = await api.post<{ parentalConsentRequired?: boolean }>(
+    endpoints[role], body, { auth: false },
+  );
+  return { parentalConsentRequired: response.parentalConsentRequired === true };
 }

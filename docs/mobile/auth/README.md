@@ -22,21 +22,40 @@ removing a participant disconnects the current call but does not revoke that tok
 
 - [`src/app/_layout.tsx`](../../../src/app/_layout.tsx) creates one session manager per root mount. It injects a plain HTTP client into the auth API and exposes a separate bearer-authenticated client via `ApiProvider`. Both clients use `EXPO_PUBLIC_API_URL`.
 - [`AuthProvider`](../../../src/shared/session/AuthProvider.tsx) starts `restoreSession()` on mount. `useAuth()` subscribes to manager snapshots via `useSyncExternalStore` and exposes `signIn` and `signOut`.
-- [`SignInScreen`](../../../src/features/auth/sign-in/SignInScreen.tsx) trims email, checks both fields, prevents duplicate submissions and maps API error codes to UI messages.
+- [`SignInScreen`](../../../src/features/auth/sign-in/components/SignInScreen.tsx) trims email, checks both fields, prevents duplicate submissions and maps API error codes to UI messages.
 
 ## Account registration
 
-[RegisterScreen](../../../src/features/auth/register/components/RegisterScreen.tsx) collects the account type, email, username and password. It sends an anonymous request through the shared API client, handles conflicts and password policy errors, and prevents duplicate submission. A successful `201 Created` shows instructions for confirming the address by email. The account stays pending until the link is confirmed.
+[RegisterScreen](../../../src/features/auth/register/components/RegisterScreen.tsx) collects the account type, email, username and password. For students, [StudentAgeFields](../../../src/features/auth/register/components/StudentAgeFields.tsx) asks whether the student is 16 or older, with neither answer selected initially. Choosing No reveals the required parent/legal guardian email field. The form checks that the parent email is valid and different from the student's email before submitting; the backend also enforces its own validation.
+
+Registration sends an anonymous request through the shared API client, handles conflicts and password policy errors, and prevents duplicate submission. The API boundary sends age/parent fields only for students, and sends `parentEmail` only for an under-16 declaration. Switching account type resets the student-only fields. A successful `201 Created` uses the backend's `parentalConsentRequired` flag to choose the next instructions:
+
+- Under 16: the student sees the parent email and waits for parental consent. Only the parent receives a verification/consent link; there is no own-email confirmation step for the student.
+- Student aged 16 or older, Tutor or Parent: the existing own-email confirmation instructions are shown.
 
 | Account type | Method and endpoint | JSON body |
 | --- | --- | --- |
-| Student | `POST /api/auth/register/student` | `{ email, userName, password }` |
+| Student | `POST /api/auth/register/student` | `{ email, userName, password, is16OrOlder, parentEmail? }` |
 | Tutor | `POST /api/auth/register/tutor` | `{ email, userName, password }` |
 | Parent | `POST /api/auth/register/parent` | `{ email, userName, password }` |
 
-See [US-001](https://github.com/JStec0312/Tutoring-CRM-System/blob/dev/docs/technical_docs/backend_docs/user_stories/us_001/README.md) for optional profile fields and the verification email flow.
+See [US-001](https://github.com/JStec0312/Tutoring-CRM-System/blob/dev/docs/technical_docs/backend_docs/user_stories/us_001/README.md) and [System #214](https://github.com/JStec0312/Tutoring-CRM-System/issues/214) for the backend validation, persistence and activation paths. Google registration keeps its existing separate flow.
 
 The confirmation email opens `/confirm-email?token=...` in the frontend. The public page lets the user confirm the address with an anonymous `GET /api/auth/email/confirm?token=...`, then shows a sign-in link. Invalid/expired links and network errors are shown on the page. Local links use `http://localhost:8081`; Dev VPS links use `https://dev.tutoringcrm.pl`. Related issues: [System #200](https://github.com/JStec0312/Tutoring-CRM-System/issues/200) and [Mobile #1](https://github.com/JStec0312/Tutoring-CRM-Mobile/issues/1).
+
+## Parental consent for student registration
+
+The parent's email opens the public `/parental-consent?token=...` route. [ParentalConsentScreen](../../../src/features/auth/parental-consent/components/ParentalConsentScreen.tsx) works without a parent account and is outside the anonymous-only registration guard. Malformed or missing tokens are rejected locally without an HTTP request.
+
+The page uses TanStack Query `useQuery` to read `GET /api/auth/parental-consent?token=...` with `auth: false`. It displays the student email and the consent text/version supplied by the backend. Loading the page sends no decision. The request uses the query's abort signal, is keyed by token, disables automatic retries and focus refetches, and has `gcTime: 0` so unused cached requests are removed. A route token change remounts the screen and cancels the obsolete read.
+
+Only I agree or Decline consent calls the separate `useMutation`, posting `{ token, accepted, consentVersion }` to `/api/auth/parental-consent/decision` with `auth: false`. The displayed version is submitted unchanged, and `accepted: false` is sent explicitly on refusal. Decisions have automatic retries disabled. Both buttons are blocked during a decision, with an additional synchronous guard against duplicate clicks. These public requests neither attach a bearer token nor sign in the parent or student.
+
+Acceptance shows that the student's account is active and that the student can sign in. Refusal shows that the account remains inactive. Invalid, expired, used or changed requests, missing server consent fields and network errors never show success. Reload request reads the current consent text/version again without posting a decision. A refetching or failed read does not expose decision buttons using stale text.
+
+The backend's `ParentalConsent:ConfirmationUrl` must point to this frontend route: Local uses `http://localhost:8081/parental-consent`, Dev uses `https://dev.tutoringcrm.pl/parental-consent`. Deploy the API migration/backend and the updated web client together; the local frontend source does not deploy either service. These consent links are independent of parent/student access invitations and do not grant the parent access to student data.
+
+[Registration screen tests](../../../tests/features/auth/register/register-screen.test.tsx) cover the required age answer, parent email checks, exclusive verification instructions, account-type switching and duplicate submission. [Consent screen tests](../../../tests/features/auth/parental-consent.test.tsx) cover read-only opening, explicit acceptance/refusal, loaded text version, malformed/expired links, reload after errors, duplicate decisions and stale reads. These tests use HTTP fixtures and do not verify deployed API/SMTP delivery or native devices.
 
 ## Password recovery
 
@@ -73,7 +92,7 @@ The authenticated client attaches a bearer token and captures the session genera
 | `restoring`, `restore-error` | `/session-status` |
 | `anonymous` | `/sign-in`, `/register` |
 | `authenticated` | `/` routes a Tutor to `/tutor` and a Student to `/student` and a Parent to `/parent` |
-| Any session state | `/forgot-password`, `/reset-password` |
+| Any session state after restoration | `/forgot-password`, `/reset-password`, `/confirm-email`, `/parental-consent` |
 
 The session manager exposes the `role` claim from the backend access token through `useAuth().roles`. It reads the claim on sign-in, restore and refresh, and clears roles on session reset. The root route uses [`getPortalRoute`](../../../src/shared/session/portal-route.ts) to select a portal. The helper rejects accounts with multiple portal roles. When the helper returns no route, `/` shows the unsupported-portal screen. Both web and native layouts allow the Parent route only for the Parent portal. The parent portal includes a registered-student invitation form, connected students, refresh and sign-out. The student confirms the connection through `/parent-invitations/{token}` using the shared invitation screen. Connected students open read-only lesson, material and payment views in [US-075](https://github.com/JStec0312/Tutoring-CRM-System/issues/213). Parent registration also works through the shared Google registration form.
 

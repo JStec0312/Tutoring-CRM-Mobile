@@ -11,6 +11,9 @@ export function getRegistrationError(error: unknown): string {
         return "This username is already taken.";
       case "Password.PolicyViolation":
         return "The password does not meet the requirements.";
+      case "Request.Invalid":
+      case "Http.400":
+        return "Check your registration details and try again.";
       case "Network.Unavailable":
         return "Cannot connect to the server.";
     }

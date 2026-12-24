@@ -8,6 +8,7 @@ import { FormError } from "@/shared/ui/FormError";
 import { FormField, FormScreen, FormSubmit, formStyles } from "@/shared/ui/FormScreen";
 import { registerAccount, type RegistrationRole } from "../api/register-account";
 import { getRegistrationError } from "../models/registration-error";
+import { StudentAgeFields } from "./StudentAgeFields";
 
 export function RegisterScreen() {
   const api = useApi();
@@ -15,10 +16,20 @@ export function RegisterScreen() {
   const [email, setEmail] = useState("");
   const [userName, setUserName] = useState("");
   const [password, setPassword] = useState("");
+  const [is16OrOlder, setIs16OrOlder] = useState<boolean | null>(null);
+  const [parentEmail, setParentEmail] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [registered, setRegistered] = useState(false);
+  const [registrationResult, setRegistrationResult] = useState<{ parentalConsentRequired: boolean } | null>(null);
   const submitting = useRef(false);
+
+  function handleRoleChange(nextRole: RegistrationRole) {
+    if (nextRole === role) return;
+    setRole(nextRole);
+    setIs16OrOlder(null);
+    setParentEmail("");
+    setError(null);
+  }
 
   async function handleRegister() {
     if (submitting.current) return;
@@ -33,13 +44,30 @@ export function RegisterScreen() {
       return;
     }
 
+    if (role === "student") {
+      if (is16OrOlder === null) {
+        setError("Answer whether you are 16 or older.");
+        return;
+      }
+      if (is16OrOlder === false) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(parentEmail.trim())) {
+          setError("Enter a valid parent or legal guardian email address.");
+          return;
+        }
+        if (parentEmail.trim().toLowerCase() === email.trim().toLowerCase()) {
+          setError("Your parent or legal guardian email must be different from your email.");
+          return;
+        }
+      }
+    }
+
     submitting.current = true;
     setPending(true);
     setError(null);
     try {
-      await registerAccount(api, role, { email, userName, password });
+      const result = await registerAccount(api, role, { email, userName, password, is16OrOlder, parentEmail });
       setPassword("");
-      setRegistered(true);
+      setRegistrationResult(result);
     } catch (err) {
       setError(getRegistrationError(err));
     } finally {
@@ -48,7 +76,19 @@ export function RegisterScreen() {
     }
   }
 
-  if (registered) {
+  if (registrationResult?.parentalConsentRequired) {
+    return (
+      <FormScreen title="Waiting for parent consent">
+        <Text accessibilityLiveRegion="polite" style={formStyles.description}>
+          Your account has been created. We sent a consent request to {parentEmail.trim()}.
+          Your parent or legal guardian must accept it before you can sign in. You do not need to confirm your own email.
+        </Text>
+        <Link href="/sign-in" dismissTo style={formStyles.link}>Go to sign in</Link>
+      </FormScreen>
+    );
+  }
+
+  if (registrationResult) {
     return (
       <FormScreen title="Confirm your email address">
         <Text style={formStyles.description}>
@@ -62,9 +102,15 @@ export function RegisterScreen() {
   return (
     <FormScreen title="Create account">
       <RegistrationRolePicker
-        role={role} onChange={setRole} disabled={pending}
+        role={role} onChange={handleRoleChange} disabled={pending}
         label="Account type" studentLabel="Student" tutorLabel="Tutor" parentLabel="Parent"
       />
+      {role === "student" && (
+        <StudentAgeFields
+          is16OrOlder={is16OrOlder} onAgeChange={setIs16OrOlder}
+          parentEmail={parentEmail} onParentEmailChange={setParentEmail} disabled={pending}
+        />
+      )}
       <FormField
         label="Email address"
         value={email}

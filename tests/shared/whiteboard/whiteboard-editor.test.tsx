@@ -339,6 +339,40 @@ it('keeps the initial viewport data stable when newer scenes arrive', async () =
   expect(state.elements).toEqual([{ id: 'remote' }]);
 });
 
+it('opens drawing styles only on request without saving or changing the drawing', async () => {
+  await open();
+  const editor = screen.getByTestId('drawing').parentElement!;
+  const toggle = screen.getByRole('button', { name: 'Drawing style' });
+  expect(editor.dataset.drawingStyleVisible).toBe('false');
+  expect(toggle.getAttribute('aria-pressed')).toBe('false');
+
+  fireEvent.click(toggle);
+  expect(editor.dataset.drawingStyleVisible).toBe('true');
+  expect(toggle.getAttribute('aria-pressed')).toBe('true');
+  expect(state.updateScene).toHaveBeenLastCalledWith({ appState: { openMenu: 'shape', openPopup: null } });
+
+  fireEvent.click(toggle);
+  expect(editor.dataset.drawingStyleVisible).toBe('false');
+  expect(state.updateScene).toHaveBeenLastCalledWith({ appState: { openMenu: null, openPopup: null } });
+  expect(state.elements).toEqual([]);
+  expect(state.mutateAsync).not.toHaveBeenCalled();
+});
+
+it('tracks drawing styles opened and closed through the built-in mobile controls', async () => {
+  await open();
+  const toggle = screen.getByRole('button', { name: 'Drawing style' });
+  act(() => { state.props!.onChange!([], { openMenu: 'shape' } as never, {}); });
+  expect(toggle.getAttribute('aria-pressed')).toBe('true');
+  act(() => { state.props!.onChange!([], { openMenu: null } as never, {}); });
+  expect(toggle.getAttribute('aria-pressed')).toBe('false');
+  expect(state.mutateAsync).not.toHaveBeenCalled();
+});
+
+it('does not offer drawing styles on a read-only whiteboard', async () => {
+  await open(false);
+  expect(screen.queryByRole('button', { name: 'Drawing style' })).toBeNull();
+});
+
 it('does not serialize the whole scene for each move in an unfinished stroke', async () => {
   await open();
   act(() => { pointerDown(); });

@@ -16,6 +16,7 @@ export function WhiteboardEditorCanvas(props: WhiteboardEditorProps) {
     scrollToContent: true,
   }));
   const [editorApi, setEditorApi] = useState<ExcalidrawImperativeAPI | null>(null);
+  const [drawingStyleVisible, setDrawingStyleVisible] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const cursorTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const latestPointer = useRef({ x: 0, y: 0 });
@@ -110,6 +111,15 @@ export function WhiteboardEditorCanvas(props: WhiteboardEditorProps) {
     }
   }
 
+  function toggleDrawingStyle() {
+    if (!editorApi || !canEdit || save.readOnly) return;
+
+    let openMenu: 'shape' | null = 'shape';
+    if (drawingStyleVisible) openMenu = null;
+    setDrawingStyleVisible(openMenu === 'shape');
+    editorApi.updateScene({ appState: { openMenu, openPopup: null } });
+  }
+
 
   let saveLabel = 'Save whiteboard';
   if (save.status === 'saving') saveLabel = 'Saving…';
@@ -129,11 +139,16 @@ export function WhiteboardEditorCanvas(props: WhiteboardEditorProps) {
       <button type="button" className="lesson-whiteboard-button"
         disabled={!editorApi || !canEdit || save.status === 'saving' || save.readOnly}
         onClick={save.handleSave}>{saveLabel}</button>
+      {canEdit && !save.readOnly && <button type="button" className="lesson-whiteboard-button"
+        aria-pressed={drawingStyleVisible}
+        disabled={!editorApi}
+        onClick={toggleDrawingStyle}>Drawing style</button>}
       <span role="status">{save.status === 'saved' && 'Last save completed.'}</span>
       {!canEdit && <span>Read-only whiteboard.</span>}
     </div>
     {errorMessage && <p role="alert">{errorMessage}</p>}
     <div className="lesson-whiteboard-editor" ref={containerRef}
+      data-drawing-style-visible={drawingStyleVisible}
       onKeyDownCapture={handleEditorKeyDown}
       onDoubleClickCapture={handleEditorDoubleClick}
       onPointerDownCapture={event => save.trackPointerDown(event.pointerId)}
@@ -151,7 +166,10 @@ export function WhiteboardEditorCanvas(props: WhiteboardEditorProps) {
         viewModeEnabled={!canEdit || save.readOnly}
         onPaste={handlePaste}
         onLinkOpen={(_element, event) => event.preventDefault()}
-        onChange={(elements, _appState, files) => save.handleChange(elements, files)}
+        onChange={(elements, appState, files) => {
+          setDrawingStyleVisible(appState.openMenu === 'shape');
+          save.handleChange(elements, files);
+        }}
         onPointerDown={save.handlePointerDown}
         onPointerUp={save.handlePointerUp}
         onPointerUpdate={handlePointerUpdate}

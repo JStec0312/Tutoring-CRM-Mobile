@@ -163,6 +163,14 @@ export function WhiteboardEditorCanvas(props: WhiteboardEditorProps) {
         name={lessonId}
         excalidrawAPI={setEditorApi}
         initialData={scene}
+        UIOptions={{
+          canvasActions: {
+            loadScene: false,
+            saveToActiveFile: false,
+            saveAsImage: false,
+            export: false,
+          },
+        }}
         viewModeEnabled={!canEdit || save.readOnly}
         onPaste={handlePaste}
         onLinkOpen={(_element, event) => event.preventDefault()}

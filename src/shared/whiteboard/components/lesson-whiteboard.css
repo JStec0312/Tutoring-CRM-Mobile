@@ -107,6 +107,7 @@
 }
 /* Excalidraw 0.18 does not expose options for these controls. */
 .lesson-whiteboard-editor[data-drawing-style-visible="false"] .excalidraw .selected-shape-actions,
+.lesson-whiteboard-editor .excalidraw .main-menu-trigger,
 .lesson-whiteboard-editor .excalidraw label:has([data-testid="toolbar-text"]),
 .lesson-whiteboard-editor .excalidraw [data-testid="toolbar-laser"],
 .lesson-whiteboard-editor .excalidraw label:has(.default-sidebar-trigger) {

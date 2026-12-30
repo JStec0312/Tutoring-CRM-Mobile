@@ -1,41 +1,67 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
 import { ApiError } from '@/shared/api/api-error';
+import { useApi } from '@/shared/api/api-context';
+import type { BinaryFiles } from '@excalidraw/excalidraw/types';
+import { loadWhiteboardImages, uploadWhiteboardImages } from '../api/whiteboard-images';
+import { useSessionManager } from '@/shared/session/AuthProvider';
+import type { WhiteboardChanges } from '../types/whiteboard-changes';
+import type { WhiteboardUploadResult } from '../types/whiteboard-upload-result';
+import type { SaveLessonWhiteboardResponse } from '../types/save-lesson-whiteboard-response';
 import { WorkspaceButton } from '@/shared/components/ui/workspace-controls';
 import { useLessonWhiteboard } from '../hooks/use-lesson-whiteboard';
-import { useSaveLessonWhiteboard } from '../hooks/se-save-lesson-whiteboard';
 import { useLessonWhiteboardSync } from '../realtime/use-whiteboard-sync';
 import type { LessonWhiteboardProps } from '../types/lesson-whiteboard-props';
-import type { SaveLessonWhiteboardRequest } from '../types/save-lesson-whiteboard-request';
 import type { WhiteboardSaveResult } from '../types/whiteboard-save-result';
 import { WhiteboardEditor } from './whiteboard-editor';
+import { mergeWhiteboardDeltas } from '../realtime/merge-whiteboard-deltas';
 
 type Props = LessonWhiteboardProps & {
   onDirtyChange?: (dirty: boolean) => Promise<void>;
 };
 
 export function WhiteboardSession({ lessonId, onDirtyChange }: Props) {
+  const api = useApi();
+  const session = useSessionManager();
+  const generation = session.getGeneration();
+  const assertActive = useCallback(() => session.assertCurrent(generation), [session, generation]);
   const query = useLessonWhiteboard(lessonId); // downloading the whiteboard data for the lesson
   const sync = useLessonWhiteboardSync(lessonId); // setting up real-time synchronization for the whiteboard
-  const { mutateAsync } = useSaveLessonWhiteboard(lessonId); // setting up the mutation for saving the whiteboard
   const { moveCursor, hideCursor } = sync; // extracting cursor control functions from the sync object
   const collaborators = useMemo(() => Array.from(sync.collaborators ?? []), [sync.collaborators]); // memoizing the list of collaborators to avoid unnecessary re-renders
+  const serverState = useMemo(() => {
+    if (!query.data || !sync.latestUpdate) return query.data;
+    const merged = mergeWhiteboardDeltas(query.data.scene, sync.latestUpdate.scene);
+    return { ...query.data, version: Math.max(query.data.version, sync.latestUpdate.version),
+      scene: { elements: merged.elements, files: {} } };
+  }, [query.data, sync.latestUpdate]);
 
-  const saveScene = useCallback(async (request: SaveLessonWhiteboardRequest): Promise<WhiteboardSaveResult> => {
-    const startedAt = Date.now();
+  const saveChanges = useCallback(async (request: WhiteboardChanges): Promise<WhiteboardSaveResult> => {
     try {
-      const response = await mutateAsync(request);
-      if (process.env.NODE_ENV === 'development') {
-        console.info(`[whiteboard] PUT version ${response.version} completed in ${Date.now() - startedAt}ms`);
-      }
+      assertActive();
+      const response = await api.patch<SaveLessonWhiteboardResponse>(
+        `/api/lessons/${encodeURIComponent(lessonId)}/whiteboard/changes`, request);
+      assertActive();
       return { success: true, response };
     } catch (error) {
-      if (error instanceof ApiError) {
-        return { success: false, status: error.status, code: error.code };
-      }
+      if (error instanceof ApiError) return { success: false, status: error.status, code: error.code };
       return { success: false, status: 0, code: 'Whiteboard.SaveFailed' };
     }
-  }, [mutateAsync]);
+  }, [api, lessonId, assertActive]);
+
+  const uploadImages = useCallback(async (files: BinaryFiles): Promise<WhiteboardUploadResult> => {
+    try {
+      await uploadWhiteboardImages(api, lessonId, files, assertActive);
+      return { success: true };
+    } catch (error) {
+      if (error instanceof ApiError) return { success: false, status: error.status, code: error.code };
+      return { success: false, status: 0, code: 'Whiteboard.ImageUploadFailed' };
+    }
+  }, [api, lessonId, assertActive]);
+
+  const loadImages = useCallback(async (ids: string[]): Promise<BinaryFiles> => {
+    return loadWhiteboardImages(api, lessonId, ids, assertActive);
+  }, [api, lessonId, assertActive]);
 
   const { refetch } = query;
   const refreshScene = useCallback(async () => {
@@ -72,16 +98,11 @@ export function WhiteboardSession({ lessonId, onDirtyChange }: Props) {
     return <Text style={styles.message}>Loading whiteboard…</Text>;
   }
 
-  if (!query.data) {
+  if (!query.data || !serverState) {
     return <View style={styles.message}>
       <Text accessibilityRole="alert">Could not load the whiteboard.</Text>
       <WorkspaceButton label="Try again" disabled={query.isFetching} onPress={() => { void refetch(); }} />
     </View>;
-  }
-
-  let serverState = query.data;
-  if (sync.latestUpdate && sync.latestUpdate.version > serverState.version) {
-    serverState = { ...serverState, ...sync.latestUpdate };
   }
 
   let connectionMessage = 'Connecting to the whiteboard…';
@@ -97,7 +118,8 @@ export function WhiteboardSession({ lessonId, onDirtyChange }: Props) {
     {query.isRefetchError && <Text accessibilityLiveRegion="polite" style={styles.message}>
       Could not refresh the whiteboard. Your current drawing is still open.
     </Text>}
-    <Text accessibilityLiveRegion="polite" style={styles.message}>{connectionMessage}</Text>
+    {sync.connectionStatus !== 'connected' && sync.connectionStatus !== 'connecting' &&
+      <Text accessibilityLiveRegion="polite" style={styles.message}>{connectionMessage}</Text>}
     {sync.connectionStatus === 'error' && <WorkspaceButton label="Reconnect" onPress={sync.reconnect} />}
     <WhiteboardEditor
       lessonId={lessonId}
@@ -105,7 +127,11 @@ export function WhiteboardSession({ lessonId, onDirtyChange }: Props) {
       initialVersion={serverState.version}
       canEdit={query.data.canEdit}
       collaborators={collaborators}
-      saveScene={saveScene}
+      saveChanges={saveChanges}
+      uploadImages={uploadImages}
+      loadImages={loadImages}
+      publishChanges={sync.publishChanges}
+      previewScene={sync.previewScene}
       refreshScene={refreshScene}
       moveCursor={sendCursor}
       hideCursor={clearCursor}

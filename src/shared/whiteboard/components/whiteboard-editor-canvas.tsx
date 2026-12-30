@@ -131,22 +131,32 @@ export function WhiteboardEditorCanvas(props: WhiteboardEditorProps) {
       errorMessage = 'The whiteboard changed on the server. Your local drawing is preserved. Automatic merging could not finish. Try saving again.';
     } else if (save.readOnly) {
       errorMessage = 'The lesson has ended. The whiteboard can no longer be saved.';
+    } else if (save.error.code === 'Lessons.WhiteboardImageQuotaExceeded') {
+      errorMessage = 'This lesson has reached its image storage limit. Your drawing is still open.';
+    } else if (save.error.code === 'Lessons.InvalidWhiteboardImage') {
+      errorMessage = 'Use a PNG or JPEG image. Your drawing is still open.';
+    } else if (save.error.code === 'LearningMaterials.UploadTooLarge') {
+      errorMessage = 'The image is too large. Use an image smaller than 20 MB. Your drawing is still open.';
+    } else if (save.error.code === 'Whiteboard.ElementTooLarge') {
+      errorMessage = 'This stroke is too large to synchronize. Use shorter strokes. Your drawing is still open.';
+    } else if (save.error.code === 'Whiteboard.ImageDownloadFailed') {
+      errorMessage = 'Could not load a whiteboard image. Check your connection and try again.';
     }
   }
 
   return <div className="lesson-whiteboard-content">
-    <div className="lesson-whiteboard-actions">
-      <button type="button" className="lesson-whiteboard-button"
-        disabled={!editorApi || !canEdit || save.status === 'saving' || save.readOnly}
-        onClick={save.handleSave}>{saveLabel}</button>
-      {canEdit && !save.readOnly && <button type="button" className="lesson-whiteboard-button"
-        aria-pressed={drawingStyleVisible}
-        disabled={!editorApi}
-        onClick={toggleDrawingStyle}>Drawing style</button>}
-      <span role="status">{save.status === 'saved' && 'Last save completed.'}</span>
-      {!canEdit && <span>Read-only whiteboard.</span>}
-    </div>
-    {errorMessage && <p role="alert">{errorMessage}</p>}
+    {canEdit && !save.readOnly && <button type="button"
+      className="lesson-whiteboard-button lesson-whiteboard-style-toggle"
+      aria-pressed={drawingStyleVisible} disabled={!editorApi}
+      onClick={toggleDrawingStyle}>Drawing style</button>}
+    {(errorMessage || save.status === 'saving' || !canEdit || save.readOnly) &&
+      <div className="lesson-whiteboard-save-status">
+        {errorMessage && <span role="alert">{errorMessage}</span>}
+        {save.status === 'saving' && <span role="status">Saving…</span>}
+        {(!canEdit || save.readOnly) && <span>Read-only whiteboard.</span>}
+        {errorMessage && canEdit && !save.readOnly && <button type="button" className="lesson-whiteboard-button"
+          disabled={!editorApi || save.status === 'saving'} onClick={save.handleSave}>{saveLabel}</button>}
+      </div>}
     <div className="lesson-whiteboard-editor" ref={containerRef}
       data-drawing-style-visible={drawingStyleVisible}
       onKeyDownCapture={handleEditorKeyDown}

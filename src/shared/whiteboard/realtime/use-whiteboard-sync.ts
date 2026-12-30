@@ -2,6 +2,9 @@ import type { Collaborator, SocketId } from "@excalidraw/excalidraw/types";
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { parseScene } from '../api/get-lesson-whiteboard';
+import { mergeWhiteboardDeltas } from './merge-whiteboard-deltas';
+import type { WhiteboardScene } from '../types/whiteboard-scene';
+import type { WhiteboardChangesEvent } from '../types/whiteboard-changes-event';
 import type { LessonWhiteboardResponse } from '../types/lesson-whiteboard-response';
 
 import {
@@ -25,6 +28,12 @@ export function useLessonWhiteboardSync(lessonId: string) {
   const [latestUpdate, setLatestUpdate] = useState<
     (Omit<LessonWhiteboardResponse, 'canEdit'> & { scene: ReturnType<typeof parseScene>; generation: number }) | null
   >(null);
+  const [preview, setPreview] = useState<{ scene: WhiteboardScene; generation: number; lessonId: string } | null>(null);
+  const previewSender = useRef<((elementsJson: string) => Promise<void>) | null>(null);
+  const publishChanges = useCallback(async (elementsJson: string) => {
+    if (!previewSender.current) throw new Error('Whiteboard.Disconnected');
+    await previewSender.current(elementsJson);
+  }, []);
   const { isAuthenticated } = useAuth();
 
   const generation = session.getGeneration();
@@ -48,6 +57,8 @@ export function useLessonWhiteboardSync(lessonId: string) {
     }
 
     let disposed = false;
+    let knownVersion = 0;
+    let recoveringGap = false;
 
     const connection = createWhiteboardConnection(session);
 
@@ -61,6 +72,7 @@ export function useLessonWhiteboardSync(lessonId: string) {
       cursorVisible = false;
       cursorSender.current = null;
       setCollaborators(new Map());
+      previewSender.current = null;
     }
 
     const configuredInterval = Number(process.env.EXPO_PUBLIC_WHITEBOARD_CURSOR_INTERVAL_MS);
@@ -93,16 +105,22 @@ export function useLessonWhiteboardSync(lessonId: string) {
         return;
       }
 
-      await connection.invoke('JoinLesson', lessonId);
+      await connection.invoke('JoinIncrementalLesson', lessonId);
       if (disposed || session.getGeneration() !== generation) {
         return;
       }
       cursorSender.current = { move, hide };
+      previewSender.current = async (elementsJson: string) => {
+        if (disposed || session.getGeneration() !== generation) throw new Error('Whiteboard.Disconnected');
+        await connection.invoke('PreviewElements', elementsJson);
+      };
+      setPreview(null);
       // Subscribe before joining, then fetch to recover missed updates.
       await queryClient.invalidateQueries({
         queryKey: ['lessons', 'whiteboard', generation, lessonId],
         exact: true,
       });
+      knownVersion = Math.max(knownVersion, cachedScene()?.version ?? 0);
 
       if (!disposed) {
         setConnectionStatus('connected');
@@ -156,25 +174,59 @@ export function useLessonWhiteboardSync(lessonId: string) {
       }
     });
 
-    connection.on('WhiteboardUpdated', (update: Omit<LessonWhiteboardResponse, 'canEdit'>) => {
+    connection.on('WhiteboardElementsChanged', (update: WhiteboardChangesEvent) => {
       if (disposed || session.getGeneration() !== generation || update.lessonId !== lessonId) {
         return;
       }
-      try {
-        const startedAt = Date.now();
-        const scene = parseScene(update.sceneJson);
-        if (process.env.NODE_ENV === 'development') {
-          console.info(`[whiteboard] SignalR received version ${update.version}; parsed in ${Date.now() - startedAt}ms`);
-        }
-        setLatestUpdate((current) => {
-          if (current && current.generation === generation && current.lessonId === lessonId && current.version >= update.version) {
-            return current;
-          }
-          return { ...update, scene, generation };
-        });
-      } catch {
-        void handleConnectionFailure();
+      void receiveChanges(update).catch(handleConnectionFailure);
+    });
+
+    function cachedScene() {
+      return queryClient.getQueryData<{ scene: WhiteboardScene; version: number }>(
+        ['lessons', 'whiteboard', generation, lessonId]);
+    }
+
+    async function readChanges(elementsJson: string) {
+      const scene = parseScene(JSON.stringify({ elements: JSON.parse(elementsJson), files: {} }));
+      if (disposed || session.getGeneration() !== generation) return null;
+      return scene;
+    }
+
+    async function receiveChanges(update: WhiteboardChangesEvent) {
+      if (!Number.isSafeInteger(update.version) || update.version < 0) throw new Error('Invalid whiteboard version');
+      const scene = await readChanges(update.elementsJson);
+      if (!scene) return;
+      if (update.version > Math.max(knownVersion, cachedScene()?.version ?? 0) + 1 && !recoveringGap) {
+        recoveringGap = true;
+        void queryClient.invalidateQueries({
+          queryKey: ['lessons', 'whiteboard', generation, lessonId], exact: true,
+        }).catch(() => undefined).finally(() => { recoveringGap = false; });
       }
+      knownVersion = Math.max(knownVersion, update.version);
+      setLatestUpdate(current => {
+        let base = cachedScene()?.scene ?? { elements: [], files: {} };
+        let version = cachedScene()?.version ?? 0;
+        if (current?.generation === generation && current.lessonId === lessonId) {
+          base = mergeWhiteboardDeltas(base, current.scene);
+          version = Math.max(version, current.version);
+        }
+        // Broadcasts can arrive out of commit order. Merge every delta, including older ones.
+        const merged = mergeWhiteboardDeltas(base, scene);
+        return { lessonId, scene: merged, sceneJson: '', generation,
+          version: Math.max(version, update.version), updatedAtUtc: update.updatedAtUtc };
+      });
+    }
+
+    connection.on('WhiteboardPreview', (update: { lessonId: string; elementsJson: string }) => {
+      if (disposed || session.getGeneration() !== generation || update.lessonId !== lessonId) return;
+      void readChanges(update.elementsJson).then(scene => {
+        if (!scene || disposed || session.getGeneration() !== generation) return;
+        setPreview(current => {
+          let base: WhiteboardScene = { elements: [], files: {} };
+          if (current?.generation === generation && current.lessonId === lessonId) base = current.scene;
+          return { scene: mergeWhiteboardDeltas(base, scene), lessonId, generation };
+        });
+      }).catch(handleConnectionFailure);
     });
 
     connection.on('CursorMoved', (cursor: { participantId: SocketId; x: number; y: number }) => {
@@ -221,10 +273,15 @@ export function useLessonWhiteboardSync(lessonId: string) {
     currentUpdate = null;
   }
 
+  let previewScene: WhiteboardScene | undefined;
+  if (preview?.generation === generation && preview.lessonId === lessonId) previewScene = preview.scene;
+
   return {
     connectionStatus,
     reconnect,
     latestUpdate: currentUpdate,
     collaborators, moveCursor, hideCursor,
+    publishChanges,
+    previewScene,
   };
 }

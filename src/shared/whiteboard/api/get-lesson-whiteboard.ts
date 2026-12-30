@@ -26,7 +26,7 @@ export async function getLessonWhiteboard(
   signal: AbortSignal,
 ) {
   const response = await api.get<LessonWhiteboardResponse>(
-    `/api/lessons/${encodeURIComponent(lessonId)}/whiteboard`,
+    `/api/lessons/${encodeURIComponent(lessonId)}/whiteboard/state`,
     { signal },
   );
 

@@ -5,7 +5,7 @@ import { useLessonWhiteboardSync } from '@/shared/whiteboard/realtime/use-whiteb
 
 const state = vi.hoisted(() => ({
   session: { getGeneration: () => 1 },
-  queryClient: { invalidateQueries: vi.fn().mockResolvedValue(undefined) },
+  queryClient: { invalidateQueries: vi.fn().mockResolvedValue(undefined), getQueryData: vi.fn() },
   connection: {
     start: vi.fn().mockResolvedValue(undefined),
     stop: vi.fn().mockResolvedValue(undefined),
@@ -27,14 +27,14 @@ beforeEach(() => vi.clearAllMocks());
 afterEach(cleanup);
 
 function update(version: number, lessonId = 'lesson-1') {
-  return { lessonId, version, sceneJson: '{"elements":[],"files":{}}', updatedAtUtc: null };
+  return { lessonId, version, elementsJson: JSON.stringify([{ id: `stroke-${version}`, type: 'freedraw', version: 1, versionNonce: version }]), updatedAtUtc: null };
 }
 
 it('subscribes before connecting and refreshes after each join', async () => {
   const { result } = renderHook(() => useLessonWhiteboardSync('lesson-1'));
   await act(async () => {});
   expect(state.connection.on.mock.invocationCallOrder[0]).toBeLessThan(state.connection.start.mock.invocationCallOrder[0]);
-  expect(state.connection.invoke).toHaveBeenCalledWith('JoinLesson', 'lesson-1');
+  expect(state.connection.invoke).toHaveBeenCalledWith('JoinIncrementalLesson', 'lesson-1');
   expect(state.queryClient.invalidateQueries).toHaveBeenCalledWith({
     queryKey: ['lessons', 'whiteboard', 1, 'lesson-1'], exact: true,
   });
@@ -43,13 +43,13 @@ it('subscribes before connecting and refreshes after each join', async () => {
   expect(state.queryClient.invalidateQueries).toHaveBeenCalledTimes(2);
 });
 
-it('ignores duplicate, older and other-lesson events', async () => {
+it('merges out-of-order deltas, deduplicates elements and ignores other lessons', async () => {
   const { result } = renderHook(() => useLessonWhiteboardSync('lesson-1'));
   await act(async () => {});
   const receive = state.connection.on.mock.calls[0][1];
-  act(() => { receive(update(5)); receive(update(4)); receive(update(5)); receive(update(9, 'other')); });
+  await act(async () => { receive(update(5)); receive(update(4)); receive(update(5)); receive(update(9, 'other')); });
   expect(result.current.latestUpdate?.version).toBe(5);
-  expect(result.current.latestUpdate?.scene).toEqual({ elements: [], files: {} });
+  expect(result.current.latestUpdate?.scene.elements?.map(element => element.id)).toEqual(['stroke-4', 'stroke-5']);
 });
 
 it('stops the connection and ignores callbacks after unmount', async () => {

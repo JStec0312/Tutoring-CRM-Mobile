@@ -5,7 +5,8 @@ Both workspaces expose a paginated My lessons screen. The [student wireframe](ht
 ## UI and navigation
 
 - The lesson whiteboard starts with the pen active and its drawing-style panel hidden. Use **Drawing style** to open or close Excalidraw's existing color and stroke settings. The toggle follows the built-in mobile style menu, and is unavailable on read-only whiteboards.
-- Excalidraw's file menu is hidden, and its load, save-to-file and export actions are disabled. The drawing toolbar, automatic lesson saves and **Save whiteboard** remain available.
+- Excalidraw's file menu is hidden, and its load, save-to-file and export actions are disabled. The technical toolbar and routine connection/saved messages are removed. Drawing settings float over the canvas; a retry action appears only after a failure.
+- Whiteboard images are uploaded separately and fetched when missing from the editor. SignalR previews contain only changed elements; durable, acknowledged element batches are saved separately. See [whiteboard flow](../../mobile/live_lesson/whiteboard.md).
 - `/student/lessons` and `/tutor/lessons` show four lessons per page, lesson dates and local times, the other participant, subject, optional planned topic, lesson status and actual charge/payment state.
 - All lessons and Past lessons sort by descending start time. Upcoming sorts by ascending start time. Ties use the lesson ID for stable paging.
 - Upcoming includes Scheduled lessons whose end time has not passed. Past includes lessons that ended or are no longer Scheduled, including future cancellations. All includes every owned lesson.

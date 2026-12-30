@@ -23,6 +23,8 @@ vi.mock('@/shared/whiteboard/realtime/use-whiteboard-sync', () => ({
 }));
 
 vi.mock('@excalidraw/excalidraw', () => ({
+  restoreElements: (elements: unknown[]) => elements,
+  reconcileElements: (local: unknown[], remote: unknown[]) => [...local, ...remote],
   Excalidraw: ({ initialData, viewModeEnabled }: {
     initialData: { elements: { text: string }[] };
     viewModeEnabled: boolean;
@@ -65,8 +67,8 @@ it('loads the saved scene on opening, applies read-only mode and preserves the e
   fireEvent.click(screen.getByRole('button', { name: 'Open whiteboard' }));
   await screen.findByText('Saved lesson work');
   await waitFor(() => expect(editorMounted).toHaveBeenCalledOnce());
-  expect(screen.getByText('Connected to the whiteboard.')).toBeTruthy();
-  expect(get).toHaveBeenCalledWith('/api/lessons/lesson-1/whiteboard', {
+  expect(screen.queryByText('Connected to the whiteboard.')).toBeNull();
+  expect(get).toHaveBeenCalledWith('/api/lessons/lesson-1/whiteboard/state', {
     signal: expect.any(AbortSignal),
   });
   expect(screen.getByTestId('editor').getAttribute('data-read-only')).toBe('true');

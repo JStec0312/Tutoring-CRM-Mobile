@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ApiProvider } from '@/shared/api/api-context';
@@ -10,7 +10,7 @@ import type { WhiteboardEditorProps } from '@/shared/whiteboard/types/whiteboard
 
 const state = vi.hoisted(() => ({ props: null as WhiteboardEditorProps | null }));
 vi.mock('react-native', () => vi.importActual('react-native-web'));
-vi.mock('@/shared/session/AuthProvider', () => ({ useSessionManager: () => ({ getGeneration: () => 1 }) }));
+vi.mock('@/shared/session/AuthProvider', () => ({ useSessionManager: () => ({ getGeneration: () => 1, assertCurrent: vi.fn() }) }));
 vi.mock('@/shared/whiteboard/realtime/use-whiteboard-sync', () => ({
   useLessonWhiteboardSync: () => ({
     connectionStatus: 'connected', reconnect: vi.fn(),
@@ -30,10 +30,10 @@ it('loads the authorized scene and sends only scene data and operations to the e
   const get = vi.fn().mockResolvedValue({
     lessonId: 'lesson-1', sceneJson: '{"elements":[],"files":{}}', version: 7, canEdit: true,
   });
-  const put = vi.fn().mockResolvedValue({ lessonId: 'lesson-1', version: 8, updatedAtUtc: '2026-12-05T12:00:00Z' });
+  const patch = vi.fn().mockResolvedValue({ lessonId: 'lesson-1', version: 8, updatedAtUtc: '2026-12-05T12:00:00Z', elementsJson: '[]' });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(<QueryClientProvider client={client}>
-    <ApiProvider client={{ get, put } as unknown as ApiClient}><WhiteboardSession lessonId="lesson-1" /></ApiProvider>
+    <ApiProvider client={{ get, patch } as unknown as ApiClient}><WhiteboardSession lessonId="lesson-1" /></ApiProvider>
   </QueryClientProvider>);
   await screen.findByText('Shared editor');
   expect(state.props!.initialVersion).toBe(7);
@@ -41,15 +41,13 @@ it('loads the authorized scene and sends only scene data and operations to the e
     ['participant-1', { pointer: { x: 10, y: 20, tool: 'pointer' } }],
   ]);
   expect(JSON.stringify(state.props)).not.toContain('accessToken');
-  const request = { sceneJson: '{"elements":[],"files":{}}', expectedVersion: 7 };
+  const request = { elementsJson: '[]' };
   let result;
-  await act(async () => { result = await state.props!.saveScene(request); });
-  expect(put).toHaveBeenCalledWith('/api/lessons/lesson-1/whiteboard', request);
+  await act(async () => { result = await state.props!.saveChanges!(request); });
+  expect(patch).toHaveBeenCalledWith('/api/lessons/lesson-1/whiteboard/changes', request);
   expect(result).toEqual({ success: true, response: expect.objectContaining({ version: 8 }) });
-  await waitFor(() => expect(state.props!.initialVersion).toBe(8));
   expect(get).toHaveBeenCalledOnce();
-  put.mockRejectedValueOnce(new ApiError(409, 'Lessons.WhiteboardVersionConflict'));
-  await act(async () => { result = await state.props!.saveScene(request); });
-  expect(JSON.parse(JSON.stringify(result))).toEqual({ success: false, status: 409, code: 'Lessons.WhiteboardVersionConflict' });
-  await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+  patch.mockRejectedValueOnce(new ApiError(422, 'Lessons.WhiteboardReadOnly'));
+  await act(async () => { result = await state.props!.saveChanges!(request); });
+  expect(JSON.parse(JSON.stringify(result))).toEqual({ success: false, status: 422, code: 'Lessons.WhiteboardReadOnly' });
 });
